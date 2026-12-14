@@ -83,8 +83,8 @@ export default function AdminPengajarPage() {
     email: "",
     phone: "",
     spesialisasi: "",
-    nominalPerJam: 75000,
-    ratePerSession: 75000,
+    nominalPerJam: 0,
+    ratePerSession: 0,
     money: "",
     bio: "",
     password: "",
@@ -128,8 +128,8 @@ export default function AdminPengajarPage() {
     const raw = (quickRate[pengajarId] || "").trim();
     if (!raw) return;
     const value = Number(raw);
-    if (Number.isNaN(value)) {
-      toast("Nominal tarif harus berupa angka.", "error");
+    if (!Number.isInteger(value) || value <= 0) {
+      toast("Nominal tarif per murid per sesi harus berupa angka positif.", "error");
       return;
     }
     setSavingRateId(pengajarId);
@@ -237,8 +237,8 @@ export default function AdminPengajarPage() {
       email: "",
       phone: "",
       spesialisasi: "",
-      nominalPerJam: 75000,
-      ratePerSession: 75000,
+      nominalPerJam: 0,
+      ratePerSession: 0,
       money: "",
       bio: "",
       password: "",
@@ -258,7 +258,7 @@ export default function AdminPengajarPage() {
       phone: p.phone || "",
       spesialisasi: p.spesialisasi,
       nominalPerJam: p.nominalPerJam,
-      ratePerSession: p.ratePerSession || p.nominalPerJam,
+      ratePerSession: p.ratePerSession > 0 ? p.ratePerSession : 0,
       money: p.money || "",
       bio: p.bio || "",
       password: "",
@@ -539,8 +539,8 @@ export default function AdminPengajarPage() {
               <Input required placeholder="Contoh: Matematika SMA & UTBK" value={formData.spesialisasi} onChange={(e) => setFormData({ ...formData, spesialisasi: e.target.value })} />
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-foreground">Tarif Standar / Sesi (Rp)</label>
-              <Input type="number" required value={formData.ratePerSession} placeholder="Contoh: 75000" onChange={(e) => setFormData({ ...formData, ratePerSession: Number(e.target.value) })} />
+              <label className="text-xs font-semibold text-foreground">Tarif Standar per Murid per Sesi (Rp)</label>
+              <Input type="number" required value={formData.ratePerSession || ""} placeholder="Belum diatur" onChange={(e) => setFormData({ ...formData, ratePerSession: Number(e.target.value) || 0 })} />
             </div>
           </div>
 

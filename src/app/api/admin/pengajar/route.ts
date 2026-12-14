@@ -104,6 +104,13 @@ export async function POST(req: Request) {
 
   const password = String(body.password || "teacher123");
   const hashed = await bcrypt.hash(password, 10);
+  const nominalPerJamRaw = body.nominalPerJam;
+  const ratePerSessionRaw = body.ratePerSession ?? nominalPerJamRaw;
+  const nominalPerJam = nominalPerJamRaw === undefined || nominalPerJamRaw === null || nominalPerJamRaw === "" ? 0 : Number(nominalPerJamRaw);
+  const ratePerSession = ratePerSessionRaw === undefined || ratePerSessionRaw === null || ratePerSessionRaw === "" ? 0 : Number(ratePerSessionRaw);
+  if (!Number.isInteger(nominalPerJam) || nominalPerJam < 0 || !Number.isInteger(ratePerSession) || ratePerSession < 0) {
+    return NextResponse.json({ ok: false, message: "Nominal tarif harus berupa angka bulat tidak negatif." }, { status: 400 });
+  }
 
   const pengajar = await prisma.$transaction(async (tx) => {
     const user = await tx.user.create({
@@ -122,8 +129,8 @@ export async function POST(req: Request) {
         userId: user.id,
         spesialisasi: String(body.spesialisasi || "Umum"),
         bio: String(body.bio || ""),
-        nominalPerJam: Number(body.nominalPerJam || 75000),
-        ratePerSession: Number(body.ratePerSession ?? body.nominalPerJam ?? 75000),
+        nominalPerJam,
+        ratePerSession,
         money: body.money === undefined ? null : String(body.money || "").trim() || null,
         isActive: true,
         totalJamBulanIni: Number(body.totalJamBulanIni || 0),

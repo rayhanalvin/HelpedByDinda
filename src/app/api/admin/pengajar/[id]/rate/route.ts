@@ -14,8 +14,8 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
   const ratePerSession = body.ratePerSession !== undefined && body.ratePerSession !== "" ? Number(body.ratePerSession) : null;
   const rateSessions = Array.isArray(body.rateSessions) ? body.rateSessions : null;
 
-  if (ratePerSession !== null && Number.isNaN(ratePerSession)) {
-    return NextResponse.json({ ok: false, message: "Nominal tarif harus berupa angka." }, { status: 400 });
+  if (ratePerSession !== null && (!Number.isInteger(ratePerSession) || ratePerSession < 0)) {
+    return NextResponse.json({ ok: false, message: "Nominal tarif harus berupa angka bulat tidak negatif." }, { status: 400 });
   }
 
   const updated = await prisma.$transaction(async (tx) => {
