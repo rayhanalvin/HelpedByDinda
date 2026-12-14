@@ -1,5 +1,3 @@
-import { prisma } from "@/lib/db";
-
 export type PengajarRateKey = { kelasGroup: string; mode: "ONLINE" | "OFFLINE" };
 
 export type PengajarRateValue = {
@@ -66,6 +64,7 @@ export function resolvePengajarRate(rates: PengajarRateValue[], fallback: number
 }
 
 export async function loadPengajarRates(pengajarId: string): Promise<PengajarRateValue[]> {
+  const { prisma } = await import("@/lib/db");
   const rows = await prisma.pengajarRate.findMany({ where: { pengajarId } });
   return rows.map((row) => ({ kelasGroup: row.kelasGroup, mode: row.mode, rate: row.ratePerSession }));
 }
