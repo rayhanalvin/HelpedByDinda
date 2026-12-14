@@ -7,7 +7,6 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useToast } from "@/components/ui/toast";
-import { DUMMY_REMINDER_LOGS } from "@/lib/dummy-data";
 import { apiFetch } from "@/lib/api";
 import { useVisiblePolling } from "@/lib/use-visible-polling";
 import * as ApiTypes from "@/types/api";
@@ -15,7 +14,7 @@ import { MessageSquarePlus, Pencil, Paperclip, Download, X } from "lucide-react"
 
 export default function AdminPengingatPage() {
   const { toast } = useToast();
-  const [logs, setLogs] = React.useState<ApiTypes.ReminderLog[]>(DUMMY_REMINDER_LOGS.map((log) => ({ ...log, id: String(log.id) })));
+  const [logs, setLogs] = React.useState<ApiTypes.ReminderLog[]>([]);
   const [loadingType, setLoadingType] = React.useState<string | null>(null);
   const [loadingLogs, setLoadingLogs] = React.useState(false);
   const [targets, setTargets] = React.useState({ activeTeachers: 0, pendingStudents: 0, attendanceTargets: 0 });

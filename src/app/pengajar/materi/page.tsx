@@ -8,7 +8,6 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useToast } from "@/components/ui/toast";
-import { DUMMY_PENGAJAR } from "@/lib/dummy-data";
 import { apiFetch } from "@/lib/api-fetch";
 
 type MateriItem = {
@@ -27,8 +26,6 @@ type MateriItem = {
 
 export default function PengajarMateriPage() {
   const { toast } = useToast();
-  const currentPengajar = DUMMY_PENGAJAR[0]; // Budi Santoso
-
   const [materiList, setMateriList] = React.useState<MateriItem[]>([]);
   const [searchQuery, setSearchQuery] = React.useState("");
 

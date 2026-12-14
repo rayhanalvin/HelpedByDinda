@@ -9,7 +9,6 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { formatRupiah, formatDateIndo } from "@/lib/utils";
 import { apiFetch } from "@/lib/api";
 import { useVisiblePolling } from "@/lib/use-visible-polling";
-import { DUMMY_ADMIN } from "@/lib/dummy-data";
 import { useProfileName } from "@/components/shared/ProfileAvatarUploader";
 
 type DashboardStats = {
@@ -59,7 +58,7 @@ type DashboardStats = {
 
 export default function AdminDashboardPage() {
   const [stats, setStats] = React.useState<DashboardStats | null>(null);
-  const [profile, setProfile] = React.useState({ name: DUMMY_ADMIN.nama, userId: undefined as string | undefined });
+  const [profile, setProfile] = React.useState({ name: "", userId: undefined as string | undefined });
   const [loading, setLoading] = React.useState(true);
   const [loadError, setLoadError] = React.useState<string | null>(null);
 
@@ -87,7 +86,7 @@ export default function AdminDashboardPage() {
       try {
         const res = await apiFetch<{ ok: boolean; user: { id: string; name: string } }>("/api/profile");
         if (res?.user) {
-          setProfile({ name: res.user.name || DUMMY_ADMIN.nama, userId: res.user.id });
+          setProfile({ name: res.user.name || "", userId: res.user.id });
         }
       } catch {
         // ignore

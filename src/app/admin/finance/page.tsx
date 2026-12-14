@@ -7,7 +7,16 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
-import { FinanceRecord } from "@/lib/dummy-data";
+type FinanceRecord = {
+  id: string;
+  source: "PAYMENT" | "FEE" | "MANUAL";
+  tanggal: string;
+  tipe: "pendapatan" | "pengeluaran";
+  kategori: "pembayaran_murid" | "fee_pengajar" | "operasional" | "promosi";
+  keterangan: string;
+  jumlah: number;
+  status: "tercatat" | "dibayar";
+};
 import { formatRupiah } from "@/lib/utils";
 import { apiFetch } from "@/lib/api";
 

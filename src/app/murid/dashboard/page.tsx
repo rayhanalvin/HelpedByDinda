@@ -8,7 +8,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import * as React from "react";
 import { useProfileName } from "@/components/shared/ProfileAvatarUploader";
 import { apiFetch } from "@/lib/api";
-import { DUMMY_MATERI } from "@/lib/dummy-data";
 import { formatRupiah, formatDateIndo, formatTimeIndo } from "@/lib/utils";
 import * as ApiTypes from "@/types/api";
 import { useVisiblePolling } from "@/lib/use-visible-polling";
@@ -53,6 +52,13 @@ export default function MuridDashboardPage() {
   const [schedules, setSchedules] = React.useState<APIJadwal[]>([]);
   const [paymentSummary, setPaymentSummary] = React.useState({ amount: 0, status: "PENDING" });
   const [ujianList, setUjianList] = React.useState<UjianItem[]>([]);
+  type MateriItem = {
+    id: string;
+    judul: string;
+    thumbnailUrl: string | null;
+    pengajarNama: string;
+  };
+  const [materiList, setMateriList] = React.useState<MateriItem[]>([]);
 
   const loadUjian = React.useCallback(async () => {
     try {
@@ -65,6 +71,18 @@ export default function MuridDashboardPage() {
   React.useEffect(() => {
     void loadUjian();
   }, [loadUjian]);
+
+  const loadMateri = React.useCallback(async () => {
+    try {
+      const res = await apiFetch<{ ok: boolean; data: MateriItem[] }>('/api/materi');
+      if (res.ok) setMateriList((res.data || []).slice(0, 2));
+    } catch {
+      setMateriList([]);
+    }
+  }, []);
+  React.useEffect(() => {
+    void loadMateri();
+  }, [loadMateri]);
   useVisiblePolling(loadUjian, 30000);
 
   React.useEffect(() => {
@@ -310,12 +328,13 @@ export default function MuridDashboardPage() {
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {DUMMY_MATERI.slice(0, 2).map((m) => (
+                {materiList.length === 0 ? (
+                  <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground sm:col-span-2">Belum ada materi yang dibagikan untuk akun ini.</p>
+                ) : materiList.map((m) => (
                   <Link key={m.id} href={`/murid/materi/${m.id}`} className="group rounded-2xl border border-border p-3 hover:border-primary/40 hover:shadow-md transition-all flex flex-col justify-between bg-card">
                     <div>
                       <div className="relative aspect-video rounded-xl overflow-hidden mb-3 bg-muted">
-                        <img src={m.thumbnailUrl} alt={m.judul} className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300" />
-                        <span className="absolute bottom-2 right-2 rounded-md bg-black/70 px-2 py-0.5 text-[10px] font-bold text-white">{m.durasiMenit} Menit</span>
+                        {m.thumbnailUrl ? <img src={m.thumbnailUrl} alt={m.judul} className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300" /> : <div className="flex h-full items-center justify-center text-xs text-muted-foreground">Materi Belajar</div>}
                       </div>
                       <h5 className="font-bold text-xs sm:text-sm text-foreground line-clamp-2 leading-snug">{m.judul}</h5>
                     </div>

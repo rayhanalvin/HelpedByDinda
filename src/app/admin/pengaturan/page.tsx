@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useToast } from "@/components/ui/toast";
-import { DUMMY_ADMIN } from "@/lib/dummy-data";
 import { ProfileAvatarUploader, useProfileName, useProfileEmail } from "@/components/shared/ProfileAvatarUploader";
 import { LogoutButton } from "@/components/shared/LogoutButton";
 import { apiFetch } from "@/lib/api";
@@ -15,9 +14,9 @@ export default function AdminPengaturanPage() {
   const { toast } = useToast();
   const [loading, setLoading] = React.useState(false);
   const [profile, setProfile] = React.useState({
-    name: DUMMY_ADMIN.nama,
-    email: DUMMY_ADMIN.email,
-    avatarUrl: DUMMY_ADMIN.avatarUrl,
+    name: "",
+    email: "",
+    avatarUrl: "",
     userId: undefined as string | undefined,
   });
   const { name: adminProfileName, updateName: updateAdminProfileName } = useProfileName("admin", profile.name, profile.userId);
@@ -54,9 +53,9 @@ export default function AdminPengaturanPage() {
         if (!active) return;
 
         setProfile({
-          name: result.user.name || DUMMY_ADMIN.nama,
-          email: result.user.email || DUMMY_ADMIN.email,
-          avatarUrl: result.user.avatarUrl || DUMMY_ADMIN.avatarUrl,
+          name: result.user.name || "",
+          email: result.user.email || "",
+          avatarUrl: result.user.avatarUrl || "",
           userId: result.user.id,
         });
       } catch {
