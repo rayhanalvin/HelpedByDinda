@@ -1,0 +1,200 @@
+# MASTER PROMPT FINAL REVISI MENYELURUH WEBSITE HELPED BY DINDA
+
+**Peran Anda:** Bertindak sebagai lead full-stack engineer, software architect, database engineer, QA engineer, dan product designer yang bertanggung jawab atas revisi website Helped by Dinda yang sudah berjalan. Kerjakan perubahan terhadap repositori, database, penyimpanan, dan integrasi nyata yang telah tersedia. Jangan hanya membuat mockup, placeholder, atau klaim fitur selesai tanpa pengujian.
+
+**Tujuan bisnis:** Jadikan website Helped by Dinda sebagai sistem operasional utama yang menyatukan pengelolaan siswa, tutor, program, kelas, jadwal, absensi, materi, kuis, ujian, invoice, pembayaran, honor tutor, payslip, Finance, rapot, konten publik, notifikasi, dan pengaturan sistem. Pengguna tidak perlu menginput data sama berkali-kali ke spreadsheet. Ekspor spreadsheet tetap tersedia untuk arsip dan audit.
+
+**Bahan acuan:** Seluruh modul dan data existing pada website; spesifikasi di dokumen ini; serta lampiran template invoice resmi dan template payslip resmi yang akan saya berikan. Jika lampiran belum tersedia, siapkan struktur integrasinya tetapi jangan mengarang atau mengganti desain dokumen resmi. Gunakan identitas Helped by Dinda yang berlaku, bukan membuat merek baru.
+
+## A. ATURAN MUTLAK DAN PRIORITAS KEPUTUSAN
+
+1. Audit kondisi sistem nyata sebelum mengubah apa pun. Petakan route, form, database, tabel/kolom, API, akses, cron, email, penyimpanan berkas, dan proses bisnis. Tandai fitur yang sudah berjalan, yang belum berjalan, dan yang belum dapat diverifikasi.
+2. Pertahankan seluruh akun, identitas, data historis, transaksi, berkas, jadwal, URL publik, dan fungsi existing. Tidak boleh reset, menghapus massal, mengubah nominal diam-diam, atau mengganti ID utama tanpa migrasi yang dapat ditelusuri.
+3. Bekerja pada development/staging atau branch aman, backup database dan berkas, susun migration yang dapat diuji dan rollback. Jangan melakukan destructive migration langsung pada produksi.
+4. Semua modul memakai satu sumber data dan relasi ID. UI hanya menampilkan data yang benar-benar disimpan dan dimuat kembali. Dilarang menyimpan versi berbeda dari fakta yang sama di beberapa tabel tanpa aturan sinkronisasi.
+5. Terapkan pemeriksaan role/ownership di backend, API, database, dan penyimpanan. Admin berwenang mengakses seluruh modul; pengajar hanya kelas, materi, nilai, dan honor yang relevan; murid hanya akun dan data miliknya; wali hanya data anak dengan relasi akses yang sah. Lindungi data anak dan dokumen keuangan.
+6. Gunakan pengaturan status dan aturan transisi yang eksplisit. Audit setiap penerbitan, verifikasi, koreksi, pembatalan, perubahan rekening, perubahan tarif, dan pengiriman dokumen.
+7. Desain antarmuka profesional, sederhana, konsisten, mobile-friendly: satu menu per domain dan tab yang jelas; tabel ringkas dan filter untuk data masif; form bertahap untuk tugas kompleks; opsi tambah/edit/arsip/hapus sesuai hak akses; empty state yang membantu; tidak menampilkan angka nol ketika artinya data belum tersedia.
+8. Tidak boleh menyatakan email terkirim, cron aktif, file tersimpan, PDF terbuat, atau saldo cocok hanya karena tombol atau konfigurasi terlihat. Verifikasi perilaku sistem sampai backend dan hasil nyata.
+9. Pertahankan tarif, kebijakan, nomor rekening, statistik, dan data faktual yang sudah ada. Untuk aturan atau data yang belum diketahui, tampilkan konfigurasi yang harus dilengkapi admin, jangan mengarang nilai.
+10. Satu spesifikasi lengkap ini berlaku lintas modul. Implementasikan secara **bertahap** dalam branch/staging, lalu lakukan **satu rangkaian pengujian end-to-end final** sebelum rilis bersama. Setelah setiap tahap, jalankan tes regresi agar perubahan baru tidak merusak tahap sebelumnya.
+
+### Aturan bisnis FINAL yang mengatasi konflik instruksi lama
+
+- **Kategori kelas:** Private = 1 siswa; Semi-Private = 2–3 siswa; Group Class = 4–10 siswa. Jumlah anggota terdaftar aktif menentukan kapasitas; kehadiran tidak otomatis mengubah kategori.
+- **Identitas kelas:** Siswa dapat mengikuti beberapa kelas. Keanggotaan ditentukan oleh `class_id` dan `membership_id`; jangan menyimpulkan grup hanya dari tutor, jadwal, atau mapel yang sama.
+- **Harga siswa:** Harga paket/varian per murid mengikuti kesepakatan paket aktif, terpisah dari tarif tutor. Anggota grup tetap ditagih satu per satu.
+- **Honor tutor FINAL:** `Honor sesi kelas = tarif tutor per murid per sesi yang berlaku × jumlah murid yang diperhitungkan dalam sesi tersebut`. Akumulasi honor mengikuti **8 sesi valid per kelas**. Satu sesi kelas dihitung sekali, bukan sekali untuk setiap baris absensi murid. Jumlah siswa tiap sesi memakai snapshot keanggotaan aktif pada sesi tersebut secara default, bukan jumlah yang hadir, kecuali admin mengesahkan kebijakan lain. Jika anggota atau tarif berubah, gunakan data aktual tiap sesi, bukan mengalikan total sesi dengan jumlah anggota terbaru. Instruksi lama berupa *fee tetap per sesi kelas*, *fee per bulan*, atau *default Rp/jam* **tidak berlaku sebagai aturan utama** dan tidak boleh otomatis dikonversi menjadi nilai baru.
+- **Rekap honor:** Siklus 8 sesi milik **kelas**, sedangkan payslip dapat menggabungkan beberapa rekap kelas milik tutor yang telah lolos verifikasi.
+- **Honor disetujui vs dibayar:** Persetujuan honor membentuk kewajiban; **saldo kas berkurang setelah transfer honor benar-benar dikonfirmasi**. Beban pada laporan laba rugi mengikuti kebijakan akuntansi yang diterapkan. Jangan mencampur kewajiban dengan pembayaran kas.
+- **SPP:** Invoice dibuat **per murid** untuk paket aktif. Jatuh tempo adalah hari **sesi pertama masing-masing siswa/paket pada bulan tersebut**. Invoice dapat diterbitkan sebelum jatuh tempo, misalnya H-7, dengan pengaturan admin. Bukti transfer yang diunggah menjadi **Menunggu Verifikasi**, bukan Lunas; pemasukan kas baru bertambah setelah dana terverifikasi.
+- **Rapot:** Evaluasi default tiap 8 sesi yang relevan **bagi siswa**, yang mungkin berbeda dari siklus 8 sesi honor kelas jika siswa bergabung belakangan.
+- **Pengingat dan pengiriman:** Satu pusat notifikasi bersama menggunakan data aktual. Pengingat gagal/batal/jatuh tempo berubah harus mengikuti status asli. Midtrans hanya dipakai jika integrasi pembayaran tersebut benar-benar dipilih dan aktif; alur dasar adalah transfer bank + bukti + verifikasi.
+- **Arsip keuangan:** Pemasukan kas bukan otomatis pendapatan; surplus arus kas bukan otomatis laba bersih. Setoran modal dan transfer antarrekening bukan pendapatan usaha. Pembelian aset dan pembayaran utang dapat memerlukan pencatatan berbeda dari beban usaha.
+
+## B. RANCANGAN DATA TERINTEGRASI
+
+Gunakan atau migrasikan secara kompatibel entitas inti berikut sesuai arsitektur database saat ini: pengguna/peran/profil, murid, wali dan relasi akses, pengajar, program induk, varian paket dan riwayat harga, ketentuan/versi persetujuan, pendaftaran, kelas, keanggotaan murid-kelas, tutor kelas, sesi/jadwal, kehadiran murid, validasi pelaksanaan tutor, materi dan akses materi, bank soal/kuis/versi soal/penugasan/percobaan/nilai/pembahasan, ujian dan peserta, invoice dan rincian kewajiban, pengajuan bukti transfer, pembayaran terverifikasi, kewajiban fee/siklus/payslip/pembayaran honor, buku transaksi/akun kas/kategori/anggaran, asesmen dan rapot, review tutor, halaman publik dan aset, notifikasi serta log, konfigurasi global, audit log, dan histori migrasi.
+
+Gunakan ID unik, foreign key/constraint, unique key untuk mencegah duplikasi, integritas transaksi database, idempotency untuk webhook/cron/pembayaran, snapshot harga/tarif/jumlah anggota pada waktu berlaku, dan versi dokumen historis. Jangan menggandakan data dari satu modul hanya untuk membuat dashboard. Gunakan query/view/agregasi yang konsisten.
+
+Setiap perubahan yang berpotensi menyebabkan konflik data harus muncul dalam **daftar pengecualian untuk admin**. Jangan menggabungkan grup, menebak harga, menebak kepemilikan materi, atau menetapkan status bayar secara otomatis dari data yang ambigu.
+
+## C. SPESIFIKASI MODUL
+
+### C1. Data Murid, Data Pengajar, Kelas/Grup, Jadwal dan Absensi
+
+**Data Murid:** Pertahankan profil, identitas, sekolah, tingkat kelas, kontak, wali, akun/login, paket, status SPP, riwayat. Tambahkan daftar keanggotaan kelas dengan ID, periode aktif, program/varian, tutor, mode, jadwal, lokasi, dan harga yang disepakati. Saat tambah/edit murid, pilihan kelas Private, Semi-Private, Group Class memicu opsi bergabung ke kelas existing atau membuat kelas baru; tampilkan kapasitas dan anggota. Data pengajar, lokasi, dan jadwal yang melekat pada kelas diambil otomatis dari kelas. Satu murid bisa punya lebih dari satu keanggotaan tanpa akun duplikat. Pisahkan kategori peserta dari jenis program seperti Reguler/Persiapan.
+
+**Kelola Kelas:** Tempatkan sebagai subfitur Kelola Jadwal. Setiap kelas memiliki nama/ID, program/mapel, jenjang, kategori, kapasitas, mode, lokasi, tutor utama/pengganti, anggota, jadwal, tarif khusus bila ada, status. Admin dapat tambah, edit, pindah siswa, arsip, atur kapasitas; jangan melebihi kapasitas tanpa tindakan admin. Status dan riwayat keanggotaan tidak menghapus transaksi historis.
+
+**Data Pengajar:** Pertahankan identitas, email/WhatsApp, spesialisasi, bio, gelar akademik, login, kelas yang diampu, foto. Jadikan tarif eksplisit dalam **Rp per murid per sesi**. Prioritas tarif: khusus sesi/kelas → jenjang dan mode → tarif dasar tutor. Jika tidak valid, tampilkan `Tarif Belum Diatur`, bukan 0. Hilangkan tafsir nominal sebagai tarif bulanan/jam/fixed kelas. `Gelar/Honor` diganti `Gelar Akademik`; tampilkan honor dalam form terpisah. Simpan data historis tarif.
+
+**Jadwal dan Absensi:** Setiap sesi punya ID unik, class_id, tutor_id aktual, tanggal/jam, mode/lokasi, status, dan perubahan jadwal. Satu jadwal grup muncul pada semua anggota tetapi entri pelaksanaan tutor hanya satu. Simpan absensi siswa per student_id+session_id; izinkan izin/sakit/alfa/hadir dan koreksi beralasan. Sesi batal/dijadwalkan ulang tidak menggandakan absensi atau honor. Tutor pengganti memperoleh atribusi sesi aktual. Toleransi absen dapat dikonfigurasi; saat kosong beri status `Belum Terkonfirmasi` dan lakukan pengingat/verifikasi, bukan otomatis alfa final secara global pada 23.55. Sinkronkan dashboard siswa/tutor/admin, capaian pembelajaran, fee, dan tagihan.
+
+### C2. Kelola Materi / Moderasi Materi
+
+Perbaiki bug validasi lampiran wajib yang tidak mempunyai field upload. Editor materi menawarkan **File, Tautan, atau Teks** dan validasi spesifik bentuknya; dukung PDF/DOCX/PPTX/gambar yang benar-benar tersimpan, upload progress, preview, download, ganti, error. Data: judul, deskripsi, mapel, jenjang, kelas, topik, status Draft/Terbit, pemilik/sumber, waktu dan akses.
+
+Dua perpustakaan: **Materi Resmi Bimbel** dibuat admin dan dapat diakses semua tutor tanpa memilih tutor, tetapi tidak otomatis seluruh siswa; **Materi Saya** milik tutor, terlihat oleh tutor tersebut dan admin, tidak otomatis terlihat tutor lain. Admin dapat memoderasi; pengajuan menjadi resmi memerlukan persetujuan dan tidak mengambil alih kepemilikan asli diam-diam. Bagikan materi resmi/pribadi ke kelas atau murid spesifik dengan assignment akses, jangan menggandakan file. Lindungi tautan file dari akses publik tanpa otorisasi. Tampilan admin dua tab Materi Resmi/Materi Pengajar, tutor dua tab Materi Bimbel/Materi Saya.
+
+### C3. Kelola Konten Website dan Situs Publik
+
+Ubah tujuh kategori konten yang saling tumpang tindih menjadi satu CMS dengan lima area: **Halaman Website; Berita & Artikel; Testimoni & Prestasi; Identitas & Pengaturan Publik; Media Library**. Halaman publik yang benar-benar ada (Beranda, Tentang Kami, Program Belajar, Daftar Pengajar, Kontak, dan lainnya) memiliki editor berdasarkan urutan komponen publik, status Draft/Terbit, tampil/sembunyikan, urutkan, preview desktop/mobile, tambah/edit/arsip/hapus aman.
+
+Beranda: Hero/Sambutan, Keunggulan, Statistik/Pencapaian, Program Unggulan, Pengajar, Testimoni/Prestasi, CTA. Tentang Kami: Profil, Perjalanan, Visi Misi, Pendekatan, Tim, Pencapaian, Komitmen. Artikel: judul, kategori, ringkasan, isi, gambar, slug, publikasi. Testimoni/prestasi: bukti/sumber, foto, tanggal, izin publikasi, status. Banner login/register dapat berbeda tetapi dikelola dari pengaturan yang jelas. Media Library mendukung upload, thumbnail, search, alt text, penggunaan aset, dan pencegahan penghapusan berkas yang masih dipakai.
+
+Program dan tutor yang tampil di publik **mengambil data dari Kelola Program dan Data Pengajar**, bukan salinan database baru. Jangan menampilkan kontak pribadi, fee, login, data murid, foto/testimoni tanpa izin. Bedakan statistik murid aktif vs total pernah dibimbing; tutor aktif vs historis. Jangan mengarang pencapaian/gelar. Sediakan metadata SEO dasar; pertahankan slug dan URL publik yang sudah aktif.
+
+### C4. Kelola Program, Varian Paket, Harga dan Ketentuan
+
+Gunakan **Program Induk → Varian Paket**, bukan kartu terpisah untuk tiap kombinasi jenjang/mode/jenis kelas. Program induk menyimpan nama, kategori, jenjang, deskripsi ringkas/panjang, materi, manfaat, media, status; varian menyimpan jenis kelas/kapasitas, mode online/offline, harga dan satuannya (per murid/per grup, per sesi/bulan/paket), jumlah sesi, durasi, fasilitas, ketersediaan, dan syarat khusus. Harga jasa murid **terpisah dari honor tutor**. Migrasikan harga lama tanpa mengubah nominal. Ringkas daftar admin; editor: Info Program, Varian & Harga, Fasilitas, Ketentuan Khusus, Pengaturan Pendaftaran, Preview.
+
+Buat ketentuan **Umum → Program → Varian**, dengan versi dan tanggal berlaku, serta pengecualian eksplisit. Termasuk kehadiran, terlambat, penjadwalan ulang, pembatalan, pembayaran/jatuh tempo/refund, penggunaan materi, hak/kewajiban, komunikasi. Jangan membuat kebijakan sendiri. Pada katalog publik cukup kartu program induk dengan filter, harga dan detail interaktif; pilihan varian memperbarui harga, fasilitas, jumlah sesi, dan syarat. Pada pendaftaran tampilkan rincian biaya dan persetujuan eksplisit yang tidak dicentang default; catat pemberi persetujuan, waktu, dan versi, termasuk wali untuk siswa yang membutuhkan.
+
+### C5. Kelola Quiz dan Bank Soal
+
+Satu menu Kelola Quiz: untuk admin **Bank Kuis Resmi, Kuis Pengajar, Penugasan & Hasil**; tutor **Kuis Bimbel, Kuis Saya, Penugasan & Hasil**; siswa **Kuis Saya, Riwayat & Hasil**. Kuis resmi admin dapat digunakan semua tutor tanpa hak mengedit induk; kuis pribadi hanya tutor pemilik dan admin, dapat diajukan untuk menjadi resmi melalui persetujuan.
+
+Editor bertahap: **Informasi** (judul, mapel, jenjang/kelas, topik, jenis latihan/tugas/evaluasi/tryout, instruksi, durasi, batas percobaan, acak, navigasi, status, jadwal rilis nilai/kunci/pembahasan); **Kelola Soal** (buat/edit/hapus/duplikasi/urutkan, bank soal, pilihan ganda tunggal/ganda, benar salah, isian, esai, bobot, media/gambar/tabel/rumus, kunci dan pembahasan wajib sesuai jenis, preview); **Penugasan** (kelas/grup atau siswa yang tepat, tanggal mulai/tenggat, pengaturan rilis, satu kuis bisa dipakai beberapa kelas tanpa duplikasi induk). Jangan permanen mengikat pembuatan kuis ke satu jadwal admin.
+
+Import Excel/CSV dengan validasi kolom, pratinjau dan penolakan soal/kunci tidak valid; ekstraksi PDF/dokumen kompleks hanya setelah verifikasi manual, jangan mengarang kunci. Pengisian murid: timer, progres, navigasi, autosave, pulih koneksi bila mungkin, konfirmasi kumpulkan, submit otomatis sesuai batas, cegah submit ganda. Nilai objektif otomatis sesuai bobot; multiple answer punya aturan jelas; esai koreksi tutor; nilai belum final selama koreksi tertunda. Tampilkan hasil per soal, jawaban murid, kunci, benar/salah, pembahasan langkah runtut dengan rumus/gambar/video, feedback dan rekomendasi berdasarkan topik, remedial, riwayat. Atur akses pembahasan per soal/selepas submit/selepas tenggat/selepas koreksi/tidak tampil. Simpan snapshot soal+kunci+bobot versi pengerjaan. Analitik kelas tanpa membocorkan nilai siswa lain; tautkan materi terkait. Integrasikan hasil final ke rapot.
+
+### C6. Katalog Ujian
+
+Jadikan **Katalog Ujian sebagai agenda**, bukan editor soal kedua. Form: nama, mapel, jenjang+kelas, tanggal, waktu mulai/selesai atau durasi, online/offline, tautan/ruang, PIC tutor dari database, peserta kelas/murid tertentu, deskripsi dan status Draft/Terjadwal/Berlangsung/Selesai/Dibatalkan. Default bukan terbit otomatis. Untuk ujian online, tautkan kuis/tryout di Kelola Quiz tanpa menduplikasi soal/hasil. Sinkronkan kalender, dashboard dan notifikasi; tampilkan daftar ringkas, filter dan pengaturan edit/batalkan/arsip.
+
+### C7. Tracking Pembayaran, Tagihan SPP dan Template Invoice
+
+Satu menu **Tracking Pembayaran** dengan tiga tab **Daftar Tagihan, Verifikasi Pembayaran, Pengaturan Penagihan**. Dashboard jumlah invoice, total tagihan, terverifikasi, menunggu verifikasi, piutang, lewat tempo. Invoice otomatis per siswa/paket aktif setiap periode berdasarkan harga yang berlaku dan tanggal sesi pertama; tentukan penerbitan H-n hari di pengaturan. Jika belum ada jadwal, status `Menunggu Jadwal` dan minta input admin. Jika siswa punya beberapa paket, tampilkan item rinci dan jatuh tempo masing-masing; gabungkan invoice hanya bila aman dan jelas. Jaga invoice sebelumnya belum lunas, data siswa cuti/nonaktif, perubahan jadwal, dan validasi agar tak menerbitkan duplikat.
+
+**Template invoice resmi terlampir:** Pelajari file asli; pertahankan logo, warna, tipografi, tabel, margin, tata letak, kata-kata tetap, dan identitas. Petakan field dinamis: nomor invoice unik, tanggal, identitas siswa, program/varian, kelas, periode, item, harga, diskon, jumlah terutang, due date, rekening/instruksi. Buat PDF nyata, bukan screenshot; simpan hasil final dan versi template; invoice lama tak berubah ketika template/harga baru berlaku. Berikan preview/uji tiga invoice berbeda serta upload/ganti template di admin. Jika format file tidak memungkinkan replikasi persis, laporkan keterbatasan dan minta persetujuan atas perubahan desain. Jangan mengirim massal sebelum disetujui.
+
+Invoice muncul di akun siswa dan email yang benar setelah Resend/email terkonfigurasi; simpan status kirim dan retry tanpa membuat invoice baru. Pengingat sesuai status dan jatuh tempo. Siswa mengunggah bukti transfer dengan tanggal, nominal, metode dan lampiran; status pengajuan `Menunggu Verifikasi` tanpa menaikkan penerimaan kas. Admin menyetujui/menolak/meminta perbaikan/verifikasi sebagian; periksa dana yang nyata diterima, simpan audit. Setelah terverifikasi, alokasikan pembayaran ke invoice, update sisa tagihan dan Finance tepat sekali. Tampilkan status Draft/Belum Bayar/Menunggu Verifikasi/Dibayar Sebagian/Lunas/Lewat Tempo/Dibatalkan dengan model status pengajuan terpisah. Terbitkan kuitansi setelah pelunasan. Dukung refund, kelebihan bayar, diskon, koreksi, riwayat, dan pengaturan kebijakan oleh admin. Jangan menyimpan nomor rekening atau data finansial pada publik di luar konteks yang sesuai.
+
+### C8. Rekap Fee, Honor per 8 Sesi dan Template Payslip
+
+Rekap otomatis memakai sesi mengajar **valid** dan tarif **per murid per sesi**, sesuai aturan final pada bagian A. Setiap class_id punya siklus delapan sesi valid. Per sesi, snapshot tarif, jumlah anggota yang diperhitungkan, tutor aktual, nominal honor. Sesi cancel tidak dihitung, sesi reschedule tidak ganda; tutor pengganti dibayar sesuai sesi aktual; kelas/tutor berakhir sebelum delapan sesi dapat ditutup khusus oleh admin dengan alasan. Tampilkan progres 0/8 ... 8/8, estimasi honor per kelas, status validasi. Saat 8/8, buat rekap `Siap Diverifikasi`, admin memeriksa dan menyetujui, baru keluarkan payslip resmi.
+
+Satu menu **Rekap Fee Pengajar** tiga tab **Progres Mengajar, Rekap & Payslip, Riwayat Pembayaran**. Filter tutor, kelas, periode, status; rekap mingguan/bulanan/khusus adalah cara melihat laporan, bukan mengubah definisi siklus 8 sesi. Boleh menggabungkan beberapa kelas di payslip yang sama dengan rincian subtotal masing-masing.
+
+**Template payslip resmi terlampir:** Pertahankan desain, logo, warna, tipografi, margin, tabel. Isi otomatis nomor payslip, nama tutor, kelas, rentang/siklus, detail delapan sesi, anggota yang dihitung, tarif per murid/sesi, subtotal, koreksi, total, status dan tanggal pembayaran. PDF nyata dan dapat dicetak; simpan snapshot final versi template. Tutor melihat fee progres/payslip miliknya, dapat mengajukan koreksi, tidak dapat mengganti tarif atau pembayaran. Admin mencatat kewajiban ketika fee disetujui; setelah transfer faktual dan bukti pembayaran diverifikasi, catat pengeluaran kas di Finance sekali saja. Dukung pembayaran sebagian serta histori revisi.
+
+### C9. Finance, Buku Kas dan Laporan Keuangan
+
+Satu menu **Keuangan** berisi **Dashboard, Transaksi, Laporan Keuangan, Anggaran & Analisis, Pengaturan Keuangan**. Buku transaksi bersama menampung penerimaan SPP yang terverifikasi, pembayaran honor yang terkonfirmasi, transaksi operasional manual, refund, setoran modal, penarikan pribadi, transfer antarrekening, dan penyesuaian dengan kategori/akun/ID transaksi yang jelas. Transaksi bersumber dari modul lain tidak perlu input ulang. Bedakan kewajiban/piutang dari kas masuk/keluar.
+
+Dashboard/filter harian, mingguan, bulanan, tahunan, periode khusus: **penerimaan kas, pengeluaran kas, saldo awal/akhir, pendapatan usaha, beban, laba/rugi, piutang SPP, honor belum dibayar, saldo tersedia setelah kewajiban**, grafik tren, komposisi pengeluaran, kinerja per program, perbandingan periode. Formula saldo akhir kas = saldo awal + kas masuk - kas keluar. Jangan menyebut surplus kas sebagai laba bersih. Laporan laba rugi mengikuti basis pencatatan yang dinyatakan secara jelas; jika belum mendukung akrual benar, beri label laporan berbasis kas.
+
+Input transaksi manual: jenis, tanggal, nominal, kategori/subkategori, rekening/kas, deskripsi, metode, pihak, referensi, lampiran, status, persetujuan dan koreksi. Kategori termasuk SPP, pendaftaran, tryout, tambahan; honor, gaji staf, alat tulis, sewa, listrik/internet, transportasi, promosi, software, perawatan, bank, pajak, lainnya. Bedakan pembelian aset dari beban biasa dan modal/prive dari pendapatan/biaya. Kelola saldo awal per rekening dan transfer internal tanpa menggandakan pendapatan. Anggaran per kategori, realisasi, selisih, trend, profitabilitas program berdasarkan alokasi biaya yang transparan. Laporan piutang per siswa dan umur tagihan; kewajiban honor per tutor; rekonsiliasi dengan rekening; buku transaksi dengan audit dan reversal bukan hapus final.
+
+Ekspor **Excel XLSX numerik** (kolom terstruktur, tanggal, format rupiah, rumus/total yang benar, filter) dan **PDF profesional** untuk dashboard, transaksi, arus kas, laba rugi, pemasukan/pengeluaran, piutang, kewajiban honor, anggaran, program. Pastikan isi sesuai periode/filter yang sama dengan UI.
+
+### C10. Monitoring Rapot, Asesmen dan Evaluasi Tutor
+
+Satu menu **Monitoring Rapot & Asesmen**: **Dashboard Akademik, Rapot Perkembangan, Asesmen & Nilai, Evaluasi Pengajar**. Sumber data otomatis: absensi individual, catatan sesi, latihan/tugas, nilai final kuis/ujian; input/validasi: baseline diagnostik, nilai sekolah eksternal, rubrik kompetensi, observasi tutor. Pisahkan sumber, tanggal, mapel, topik, jenis tes, bobot, skala dan verifikasi. Jangan menjumlahkan skor tes tak sebanding atau mengklaim kenaikan nilai terjadi hanya karena les.
+
+Saat siswa mulai kelas, tutor dapat mencatat kemampuan awal, target dan kesulitan. Pada setiap sesi, isi topik/aktivitas, materi dikuasai/belum, tugas dan tindak lanjut. Evaluasi per siswa secara default tiap 8 sesi yang relevan bagi keanggotaannya; siswa baru tidak mewarisi sesi sebelum tanggal masuk. Satu siswa banyak program mempunyai rapot per program dan ringkasan keseluruhan. Tutor membuat rapot memakai data otomatis, menambahkan catatan/analisis manusia, lalu alur **Draft → Diajukan → Verifikasi Admin → Terbit**. Rapot memuat identitas, tutor, periode, kehadiran, baseline vs asesmen akhir yang sebanding, nilai tugas/kuis/sekolah, rubrik kompetensi, sikap belajar yang teramati, kekuatan, perlu latihan, rekomendasi, dan target. PDF A4 resmi, preview, nomor/versi, histori koreksi. Setelah terbit, muncul di akun siswa serta akun/tautan wali yang sah dan aman.
+
+Evaluasi pengajar terpisah dari nilai akademik: siswa/wali terkait dapat memberi rating 1–5 untuk kejelasan, penguasaan, kesabaran, komunikasi, ketepatan waktu, respons; komentar/keluhan/testimoni opsional. Validasi satu evaluasi per konteks/periode, cegah abuse, simpan privat bagi admin, tutor menerima ringkasan yang sesuai; publikasi testimoni harus ada izin. Dashboard rating per tutor dan jumlah responden, tindak lanjut, tanpa menyimpulkan kualitas hanya dari satu angka.
+
+### C11. Pusat Pengingat dan Pengumuman
+
+Satu menu **Pusat Pengingat** tiga tab: **Pengingat Otomatis, Pengumuman & Pesan Manual, Riwayat & Status Pengiriman**. Integrasikan notifikasi in-app (belum dibaca/dibaca) dan email Resend yang benar-benar terkonfigurasi. Satu mesin pengiriman, bukan cron/email duplikat tiap modul.
+
+Pengingat berdasarkan data nyata: jadwal H-1/H-30 menit, presensi tutor, invoice terbit/H-n/jatuh tempo/terlambat, kuis dan tugas, ujian, rapot perlu dibuat/diperiksa/terbit, payslip/transfer honor, pembatalan/pindah jadwal. Penerima harus sesuai kelas/murid/tutor/wali. Jika invoice lunas, jadwal batal, email tidak sah, atau target berubah, batalkan pengingat relevan. Pilihan penerima broadcast harus eksplisit, **kolom kosong bukan berarti kirim ke semua**. Pengumuman: judul, isi, kategori, lampiran, audiens, draft, preview, jadwal, konfirmasi kirim. Catat notifikasi per penerima dan channel, status terjadwal/diproses/diterima provider/terkirim sesuai bukti/gagal/dibatalkan, reason, ID provider, retry. Resend API sukses belum berarti delivered. Hormati rate limit/consent dan privasi.
+
+### C12. Pengaturan Sistem & Operasional
+
+Satu menu **Pengaturan Sistem** empat tab: **Profil & Keamanan Akun; Identitas & Kontak Bimbel; Aturan Operasional; Integrasi & Status Sistem**. Satukan form nama admin, username, foto profil, email, password dan sesi. Foto pribadi **berbeda dari logo platform**; perubahan tersimpan dan tampil di header/sidebar setelah refresh. Sumber brand global: nama, logo/favicon, tagline, alamat, Google Maps share link dan URL embed jika tersedia, WA layanan, email kontak/pengirim/reply-to, footer, media sosial. Jangan mengulang pengaturan yang sudah mempunyai satu pemilik di CMS/Tracking Pembayaran.
+
+Aturan operasional pusat: kapasitas Private 1, Semi-Private 2–3, Group 4–10; toleransi presensi dan koreksi; tarif tutor per murid per sesi; siklus honor 8 sesi; jadwal dan timezone Asia/Jakarta. Hilangkan `Default Rate Tutor Baru (Rp/jam)` sebagai kalkulasi utama dan jangan konversi Rp/jam lama secara otomatis. Rekening resmi menjadi sumber di Tracking Pembayaran, dikonsumsi modul lain secara read-only sesuai hak akses.
+
+Status teknis: Resend, domain pengirim, job/cron Vercel, storage, database, waktu berhasil terakhir, error, uji koneksi aman, tanpa mengungkap API key/secret. Jam dan pengaturan pengingat berada di Pusat Pengingat; halaman ini hanya memantau kesehatan infrastruktur. Jangan menandai Alfa final berdasarkan cron 23.55; gunakan akhir sesi+validasi admin. Hilangkan tombol logout ganda yang tidak perlu; pertahankan logout di tempat wajar.
+
+### C13. Akun Murid, Akun Tutor, Akun Wali dan Dashboard
+
+Pastikan semua fungsi tadi benar-benar muncul pada akun pengguna sesuai role. Siswa: kelas, jadwal, absensi, materi yang dibagikan, kuis, nilai/pembahasan, ujian, invoice, upload bukti bayar, rapot, notifikasi, profil/username/foto. Tutor: jadwal dan daftar kelas, daftar anggota berizin, absensi/validasi pelaksanaan, materi bimbel dan milik sendiri, kuis bimbel dan kuis sendiri, catatan/rapot, fee dan payslip sendiri, notifikasi, profil. Wali: akses terbatas ke siswa yang ditautkan secara sah untuk pembayaran dan perkembangan akademik. Admin: monitoring global, persetujuan dan pelaporan. Tidak ada data silang antar akun tanpa izin.
+
+## D. URUTAN IMPLEMENTASI WAJIB, BUKAN SEMUA SEKALIGUS
+
+**Tahap 0: Audit, spesifikasi & persiapan.** Inventaris modul, route, kode, API, database, integrasi, file, cron, konfigurasi, duplikasi, kebijakan ambigu. Buat dependency map dan data dictionary, identifikasi pertentangan spesifikasi, desain migrasi dan rollback. Mintakan keputusan admin hanya untuk data/kebijakan yang memang belum ada; untuk lainnya kerjakan sesuai dokumen. Catat baseline hasil test existing. Backup dan uji restore pada staging.
+
+**Tahap 1: Fondasi data, identitas dan akses.** Rapikan role, profil, akun/wali, kelas, keanggotaan, program induk/varian, tarif dan riwayat, settings; migrasikan data existing tanpa hapus; buat dashboard base yang benar. Jalankan unit/integration/regression test.
+
+**Tahap 2: Operasional kelas.** Kelola Program/Ketentuan/Pendaftaran, Data Murid, Pengajar, Kelas, Jadwal, ketersediaan, absensi, perpustakaan materi. Verifikasi satu kelas grup dengan banyak murid tetap satu sesi tutor. Jalankan tes tahap dan regresi.
+
+**Tahap 3: Akademik dan publik.** Kelola Quiz + bank soal + penugasan, Katalog Ujian, asesmen/rapot, CMS + website publik. Verifikasi role, preview, dokumen, akses; jalankan tes/regresi.
+
+**Tahap 4: Keuangan transaksi.** Tracking Pembayaran, template invoice PDF, penerbitan H-n, upload bukti/verifikasi, rekap 8 sesi, template payslip, Finance, saldo awal, buku transaksi dan ekspor. Jalankan unit/integration tests terutama nilai dan idempotency.
+
+**Tahap 5: Komunikasi otomatis.** Pusat Pengingat, Resend/email transaksional, in-app, cron/backend, log, kegagalan dan retry. Uji tanpa broadcast massal ke akun nyata.
+
+**Tahap 6: Migrasi historis & rekonsiliasi.** Import spreadsheet/CSV dengan mapping, preview, validasi duplikasi; cocokan saldo awal, piutang, honor belum bayar, siswa aktif, tarif, kelas, jadwal, riwayat. Jalankan sistem secara paralel pada lingkungan aman atau pada satu siklus operasional terkontrol, tanpa mengirim tagihan/transfer ganda.
+
+**Tahap 7: SATU PENGUJIAN FINAL END-TO-END TERINTEGRASI.** Jalankan matriks di bagian E melintasi seluruh modul, desktop dan mobile; semua error kritis selesai; minta persetujuan final admin. Setelah itu lakukan rilis bersama dengan rollback siap, pantau hasil, dan baru aktifkan otomatisasi produksi bertahap.
+
+Jangan mengeksekusi semua perubahan dalam satu migrasi besar tanpa checkpoint. Jangan mengirim invoice, email blast, atau memproses uang nyata saat pengujian. Jika pekerjaan melampaui kemampuan satu eksekusi, pertahankan Master Prompt sebagai acuan, selesaikan satu tahap dengan bukti dan daftar status, lalu lanjutkan sesuai urutan tanpa menghilangkan spesifikasi.
+
+## E. PENGUJIAN FINAL, KRITERIA PENERIMAAN DAN LAPORAN
+
+**Matriks uji lintas modul wajib:**
+
+1. Migrasi satu murid dengan dua paket tanpa akun ganda, tiap keanggotaan dan harga benar.
+2. Kelas Private 1, Semi-Private 3, Group 8 siswa teridentifikasi dengan ID kelas, kapasitas, jadwal, dan tutor.
+3. Dua kelas dengan tutor/jam/mapel yang mirip tidak tergabung otomatis.
+4. Satu sesi kelas grup mempunyai satu pelaksanaan tutor dan absensi terpisah per murid, tidak menghasilkan fee ganda.
+5. Tutor pengganti, sesi batal, jadwal berubah, siswa bergabung/keluar, jumlah anggota dan tarif berubah di tengah 8 sesi: snapshot dan hasil honor benar.
+6. Dua kelas dengan progres 8/8 dan 5/8 menghasilkan satu rekap siap verifikasi, satu progres berjalan; satu tutor dapat mempunyai beberapa rekap/payslip.
+7. Honor per murid/sesi × anggota eligible per sesi × sesi valid dihitung dan direkonsiliasi; nilai lama tidak bergeser ketika tarif baru diubah.
+8. Payslip PDF dari template asli, rincian per kelas, nomor, status, preview, unduh, audit; tutor lain tidak bisa melihatnya.
+9. Honor disetujui hanya menambah kewajiban; transfer honor yang dikonfirmasi mengurangi saldo kas tepat sekali dan mencatat Finance.
+10. Invoice individual untuk murid satu grup dengan nominal dan tanggal jatuh tempo berbeda; tidak bergantung pada satu tanggal grup jika berbeda kewajiban.
+11. Invoice otomatis H-n tidak terduplikasi setelah cron diulang; tidak dibuat bagi siswa nonaktif; invoice bulan lalu tetap utuh.
+12. Invoice PDF sesuai lampiran dalam tiga skenario (1/lebih item, harga dan siswa berbeda), tersimpan setelah refresh, format tidak rusak; invoice lama tidak berubah setelah edit template.
+13. Upload bukti menjadi Menunggu Verifikasi, tidak mengubah kas; approve tercatat sekali di Finance; partial, reject, refund dan overpay benar.
+14. SPP siswa A yang lunas tidak melunasi siswa B dari grup sama. Email dan akun hanya menerima invoice milik masing-masing.
+15. Saldo awal + penerimaan kas - pengeluaran kas = saldo akhir; saldo sistem bisa direkonsiliasi dengan saldo rekening aktual; transfer internal bukan pendapatan.
+16. Laporan laba rugi, arus kas, piutang, honor, anggaran, profit per program memperlihatkan basis dan jumlah yang tepat, tidak menggandakan transaksi otomatis.
+17. Ekspor XLSX dan PDF untuk masing-masing laporan membuka file nyata, berisi data sesuai filter dan rumus/angka benar.
+18. Materi resmi terlihat seluruh tutor tetapi belum tentu murid; materi privat Tutor A tidak terlihat Tutor B; penerima kelas melihat materi yang ditugaskan; upload file tersimpan.
+19. Kuis resmi digunakan banyak tutor, kuis tutor privat, import soal, kunci valid, autosave, koreksi esai, pembahasan sesuai waktu, remedial dan hasil masing-masing siswa.
+20. Ujian Katalog mengarahkan ke kuis yang sama tanpa menduplikasi hasil; hanya peserta yang tepat melihat agenda.
+21. Rapot murid mengambil absensi, kuis, nilai sekolah yang telah diverifikasi; baseline tidak direkayasa; siswa yang bergabung tengah siklus tidak mendapat delapan sesi fiktif; approval dan PDF berjalan.
+22. Evaluasi tutor hanya oleh pihak berhak, review privat aman, izin untuk testimoni publik.
+23. CMS mengedit semua elemen publik yang relevan; Draft tidak terlihat, preview tepat, gambar tetap ada, statistik bukan angka mengarang, URL/SEO existing aman.
+24. Pengingat H-1/H-30, invoice, tugas, rapot, payslip dan jadwal hanya kepada penerima tepat; sesi dibatalkan dan invoice lunas menghentikan pengingat; cron berjalan tanpa browser terbuka dan tanpa duplikasi.
+25. Status email dibedakan accepted/delivered/failed; sandbox/test tidak mengirim massal atau membocorkan alamat penerima.
+26. Pengaturan global berubah di satu tempat dan diterapkan ke modul relevan; foto admin berbeda logo brand; username aman; password/API key terlindungi.
+27. Uji keamanan akses langsung ke URL/API/file untuk akun murid/tutor/wali lain; cek CSRF/input/file upload sesuai stack; tidak ada kebocoran data.
+28. Backup dan restore test valid, semua data historis dan lampiran lengkap, rollback jika perlu.
+29. Uji responsif desktop/mobile, browser modern, modal tidak terpotong, aksesibilitas dasar, loading/error/empty state, navigasi dan formulir panjang.
+30. Lakukan uji paralel minimal satu siklus operasional penuh, idealnya dua siklus tagihan/honor, bandingkan laporan website dengan spreadsheet sumber hingga selisih penting nol atau ditelusuri/disetujui.
+
+**Kriteria kelulusan:** Tidak ada bug kritis pada login, data lintas pengguna, jadwal, honor, invoice, pembayaran, finance, file, dan cron; semua angka dapat ditelusuri ke transaksi/sesi sumber; tidak ada duplikasi; seluruh dokumen asli tetap dapat diakses; uji integrasi dan regresi lulus; admin telah menyetujui contoh invoice, payslip, data migrasi, dan pengaktifan otomatisasi. Jangan menandai Selesai berdasarkan perubahan tampilan semata.
+
+**Output yang harus Anda laporkan setiap tahap:** (a) modul/fitur yang benar-benar telah diimplementasikan; (b) file dan database migration yang berubah; (c) sumber data dan kontrak sinkronisasi; (d) hasil tes dan bukti pengujian; (e) bug tersisa, risiko, keterbatasan dan konfigurasi yang belum disiapkan; (f) data/kebijakan yang masih perlu keputusan admin; (g) keamanan dan strategi rollback; (h) status siap/tidak siap untuk rilis. Pada akhir seluruh tahap, buat satu laporan pengujian end-to-end dan checklist go-live.
+
+**Larangan final:** Jangan hapus data, mereset database, menduplikasi transaksi, mengganti nominal lama, mengarang aturan bisnis, menyebar informasi privat, mengirim massal tanpa approval, mengklaim email/cron aktif tanpa bukti, membuat PDF yang berbeda dari template resmi tanpa persetujuan, atau menyatakan website siap menggantikan spreadsheet sebelum uji paralel dan backup restore lulus.
+
+**Hasil akhir:** Satu platform Helped by Dinda yang profesional, saling tersinkron, aman, mudah dioperasikan, dengan akun siswa/tutor/admin/wali yang tepat, transaksi dan laporan konsisten, invoice/payslip/rapot PDF nyata, ekspor Excel, pengingat otomatis, serta kesiapan menjadi sistem utama setelah lulus pengujian dan persetujuan admin.

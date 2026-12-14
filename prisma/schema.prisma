@@ -1,0 +1,942 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id               String         @id @default(cuid())
+  email            String         @unique
+  passwordHash     String
+  name             String
+  phone            String?
+  avatarUrl        String?
+  role             UserRole       @default(MURID)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  resetToken       String?
+  resetTokenExpiry DateTime?
+  resetAttempts    Int            @default(0)
+  absensi          Absensi[]
+  admin            Admin?
+  invoices         Invoice[]
+  receivedMessages Message[]      @relation("ReceivedMessages")
+  sentMessages     Message[]      @relation("SentMessages")
+  murid            Murid?
+  payments         Payment[]
+  pengajar         Pengajar?
+  reminderLogs     ReminderLog[]
+  testimonials     Testimonials[]
+  wali             Wali?
+
+  @@map("users")
+}
+
+model PaymentSettings {
+  id               String   @id @default("default")
+  bankName         String?
+  accountNumber    String?
+  accountName      String?
+  qrisImageUrl     String?
+  qrisMerchantName String?
+  updatedAt        DateTime @updatedAt
+  centerAddress    String?
+  centerLat        Float?
+  centerLng        Float?
+  googleMapsUrl    String?
+
+  @@map("payment_settings")
+}
+
+model SiteSettings {
+  id           String   @id @default("default")
+  name         String?
+  tagline      String?
+  logoUrl      String?
+  wordmark     String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  address      String?
+  phone        String?
+  supportEmail String?
+
+  @@map("site_settings")
+}
+
+model Admin {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("admins")
+}
+
+model Pengajar {
+  id                String                 @id @default(cuid())
+  userId            String                 @unique
+  spesialisasi      String
+  bio               String?
+  nominalPerJam     Int                    @default(75000)
+  ratePerSession    Int                    @default(75000)
+  money             String?
+  isActive          Boolean                @default(true)
+  totalJamBulanIni  Int                    @default(0)
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+  bankAccountName   String?
+  bankAccountNumber String?
+  bankName          String?
+  qrisImageUrl      String?
+  feeRecords        Fee[]
+  feePayouts        FeePayout[]
+  jadwal            Jadwal[]
+  rapot             Rapot[]
+  asesmenKePengajar AsesmenPengajar[]      @relation("AsesmenKePengajar")
+  materi            Materi[]
+  rateSessions      PengajarRate[]
+  user              User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quizzes           Quiz[]
+  ujian             Ujian[]
+  kelas             PengajarKelas[]
+  availability      PengajarAvailability[]
+  muridDiampu       Murid[]
+  scheduleRequests  RescheduleRequest[]
+
+  @@map("pengajar")
+}
+
+model PengajarKelas {
+  id          String   @id @default(cuid())
+  pengajarId  String
+  namaKelas   String
+  program     String   @default("Reguler")
+  jenjang     String   @default("SMA_SMK")
+  metode      String   @default("ONLINE")
+  jenisKelas  String   @default("PRIVATE")
+  jumlahSiswa Int      @default(1)
+  feePerSiswa Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  pengajar    Pengajar @relation(fields: [pengajarId], references: [id], onDelete: Cascade)
+
+  @@index([pengajarId])
+  @@map("pengajar_kelas")
+}
+
+model PengajarRate {
+  id             String     @id @default(cuid())
+  pengajarId     String
+  kelasGroup     String
+  mode           JadwalMode
+  ratePerSession Int        @default(75000)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+  pengajar       Pengajar   @relation(fields: [pengajarId], references: [id], onDelete: Cascade)
+
+  @@unique([pengajarId, kelasGroup, mode])
+  @@map("pengajar_rates")
+}
+
+model Murid {
+  id                  String              @id @default(cuid())
+  userId              String              @unique
+  kelas               String
+  sekolah             String
+  programId           String?
+  programNama         String?
+  programKategori     String?
+  onboardingComplete  Boolean             @default(false)
+  onboardingCategory  String?
+  namaWali            String?
+  phoneWali           String?
+  paketBulanan        Int
+  statusBayarBulanIni PaymentStatus       @default(PENDING)
+  isActive            Boolean             @default(true)
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+  idSiswa             String?
+  pengelompokan       String?
+  namaPanggilan       String?
+  jurusan             String?
+  kampus              String?
+  alamatRumah         String?
+  jenisKelas          String?
+  metodeBimbel        String?
+  jenisBimbingan      String?
+  tanggalMulai        DateTime?
+  lokasiBimbel        String?
+  alamatBimbel        String?
+  pengajarId          String?
+  catatan             String?
+  hargaPendaftaran    Int?
+  diskonPendaftaran   Int?
+  defaultPassword     String?
+  jadwal              Jadwal[]
+  rapot               Rapot[]
+  asesmenDariMurid    AsesmenPengajar[]   @relation("AsesmenDariMurid")
+  user                User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  payments            Payment[]
+  enrolledKelas       MuridKelas[]
+  pengajar            Pengajar?           @relation(fields: [pengajarId], references: [id], onDelete: SetNull)
+  rescheduleRequests  RescheduleRequest[]
+  waliRelations       WaliMurid[]
+  classMemberships    KelasMembership[]
+
+  @@map("murid")
+}
+
+model MuridKelas {
+  id            String   @id @default(cuid())
+  muridId       String
+  kelas         String
+  mataPelajaran String?
+  programNama   String?
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  murid         Murid    @relation(fields: [muridId], references: [id], onDelete: Cascade)
+
+  @@unique([muridId, kelas])
+  @@map("murid_kelas")
+}
+
+model PengajarAvailability {
+  id         String    @id @default(cuid())
+  pengajarId String
+  jenis      String    @default("RUTINE") // RUTINE | SPECIFIK
+  status     String    @default("TERSEDIA") // TERSEDIA | TIDAK_TERSEDIA
+  hari       String? // RUTINE: MON..SUN (0-6)
+  tanggal    DateTime? // SPECIFIK: specific date
+  jamMulai   String
+  jamSelesai String
+  mode       String    @default("ONLINE")
+  ruangan    String?
+  catatan    String?
+  isActive   Boolean   @default(true)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  pengajar   Pengajar  @relation(fields: [pengajarId], references: [id], onDelete: Cascade)
+
+  @@index([pengajarId])
+  @@map("pengajar_availability")
+}
+
+model RescheduleRequest {
+  id             String    @id @default(cuid())
+  muridId        String
+  pengajarId     String
+  jadwalId       String
+  tanggalLama    DateTime
+  jamMulaiLama   String
+  jamSelesaiLama String
+  tanggalBaru    DateTime
+  jamMulaiBaru   String
+  jamSelesaiBaru String
+  catatan        String?
+  status         String    @default("PENDING") // PENDING | APPROVED | REJECTED
+  handledBy      String? // ADMIN | PENGAJAR
+  handledById    String?
+  handledAt      DateTime?
+  createdAt      DateTime  @default(now())
+  murid          Murid     @relation(fields: [muridId], references: [id], onDelete: Cascade)
+  pengajar       Pengajar  @relation(fields: [pengajarId], references: [id], onDelete: Cascade)
+  jadwal         Jadwal    @relation(fields: [jadwalId], references: [id], onDelete: Cascade)
+
+  @@index([muridId])
+  @@index([pengajarId])
+  @@index([status])
+  @@map("reschedule_requests")
+}
+
+model Jadwal {
+  id                 String              @id @default(cuid())
+  pengajarId         String
+  muridId            String
+  kelompokId         String?
+  kelompokNama       String?
+  mataPelajaran      String
+  tanggal            DateTime
+  jamMulai           String
+  jamSelesai         String
+  mode               JadwalMode
+  ruangan            String?
+  catatan            String?
+  status             String              @default("TERJADWAL")
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  startedAt          DateTime?
+  absensi            Absensi[]
+  murid              Murid               @relation(fields: [muridId], references: [id], onDelete: Cascade)
+  pengajar           Pengajar            @relation(fields: [pengajarId], references: [id], onDelete: Cascade)
+  quizzes            Quiz[]
+  rescheduleRequests RescheduleRequest[]
+
+  @@map("jadwal")
+}
+
+model Absensi {
+  id             String           @id @default(cuid())
+  jadwalId       String
+  userId         String
+  status         AttendanceStatus @default(HADIR)
+  waktuAbsen     DateTime         @default(now())
+  catatan        String?
+  buktiData      String?
+  buktiMimeType  String?
+  buktiNama      String?
+  mataPelajaran  String
+  tanggal        DateTime
+  createdAt      DateTime         @default(now())
+  endAccuracy    Float?
+  endLatitude    Float?
+  endLongitude   Float?
+  finishedAt     DateTime?
+  startAccuracy  Float?
+  startLatitude  Float?
+  startLongitude Float?
+  startedAt      DateTime?
+  jadwal         Jadwal           @relation(fields: [jadwalId], references: [id], onDelete: Cascade)
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([jadwalId, userId])
+  @@map("absensi")
+}
+
+model Payment {
+  id                     String        @id @default(cuid())
+  muridId                String
+  userId                 String
+  orderId                String        @unique
+  amount                 Int
+  status                 PaymentStatus @default(PENDING)
+  paymentUrl             String?
+  paidAt                 DateTime?
+  createdAt              DateTime      @default(now())
+  updatedAt              DateTime      @updatedAt
+  confirmedAt            DateTime?
+  paymentMethod          String?
+  paymentReference       String?
+  recipientAccountName   String?
+  recipientAccountNumber String?
+  recipientBankName      String?
+  recipientQrisImageUrl  String?
+  paymentProofData       String?
+  paymentProofMimeType   String?
+  paymentProofName       String?
+  paymentProofUploadedAt DateTime?
+  murid                  Murid         @relation(fields: [muridId], references: [id], onDelete: Cascade)
+  user                   User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  invoice                Invoice?
+
+  @@map("payments")
+}
+
+model Fee {
+  id                     String    @id @default(cuid())
+  pengajarId             String
+  periode                String
+  totalJam               Int
+  nominalPerJam          Int
+  totalFee               Int
+  status                 FeeStatus @default(PENDING)
+  paidAt                 DateTime?
+  createdAt              DateTime  @default(now())
+  payoutAccountName      String?
+  payoutAccountNumber    String?
+  payoutBankName         String?
+  payoutMethod           String?
+  payoutQrisImageUrl     String?
+  payoutReference        String?
+  paymentProofData       String?
+  paymentProofMimeType   String?
+  paymentProofName       String?
+  paymentProofUploadedAt DateTime?
+  pengajar               Pengajar  @relation(fields: [pengajarId], references: [id], onDelete: Cascade)
+
+  @@map("fees")
+}
+
+model FeePayout {
+  id                     String           @id @default(cuid())
+  pengajarId             String
+  periodType             PayoutPeriodType
+  periodKey              String
+  periodLabel            String?
+  periodStart            DateTime
+  periodEnd              DateTime
+  totalJam               Int
+  nominalPerJam          Int
+  totalFee               Int
+  manualTotalFee         Int?
+  status                 FeeStatus        @default(PENDING)
+  paidAt                 DateTime?
+  payoutMethod           String?
+  payoutReference        String?
+  paymentProofData       String?
+  paymentProofMimeType   String?
+  paymentProofName       String?
+  paymentProofUploadedAt DateTime?
+  createdAt              DateTime         @default(now())
+  updatedAt              DateTime         @updatedAt
+  pengajar               Pengajar         @relation(fields: [pengajarId], references: [id], onDelete: Cascade)
+
+  @@unique([pengajarId, periodType, periodKey])
+  @@index([periodType, periodKey, status])
+  @@map("fee_payouts")
+}
+
+model Rapot {
+  id           String   @id @default(cuid())
+  muridId      String
+  pengajarId   String
+  periode      String
+  nilaiQuiz    Int      @default(0)
+  kehadiran    Int      @default(0)
+  nilaiSekolah Int      @default(0)
+  keaktifan    Int      @default(0)
+  nilaiAkhir   Int      @default(0)
+  deskripsi    String
+  rekomendasi  String
+  status       String   @default("TERBIT")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  murid        Murid    @relation(fields: [muridId], references: [id], onDelete: Cascade)
+  pengajar     Pengajar @relation(fields: [pengajarId], references: [id], onDelete: Cascade)
+
+  @@unique([muridId, pengajarId, periode])
+  @@index([pengajarId, updatedAt])
+  @@index([muridId, updatedAt])
+  @@map("rapot")
+}
+
+model AsesmenPengajar {
+  id              String   @id @default(cuid())
+  muridId         String
+  pengajarId      String
+  periode         String
+  rating          Int      @default(5)
+  pemahamanMateri Int      @default(5)
+  komunikasi      Int      @default(5)
+  ketepatanWaktu  Int      @default(5)
+  deskripsi       String
+  status          String   @default("TERKIRIM")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  murid           Murid    @relation("AsesmenDariMurid", fields: [muridId], references: [id], onDelete: Cascade)
+  pengajar        Pengajar @relation("AsesmenKePengajar", fields: [pengajarId], references: [id], onDelete: Cascade)
+
+  @@unique([muridId, pengajarId, periode])
+  @@index([pengajarId, createdAt])
+  @@map("asesmen_pengajar")
+}
+
+model Invoice {
+  id               String        @id @default(cuid())
+  title            String?
+  periode          String?
+  targetRole       InvoiceTarget @default(MURID)
+  targetUserId     String?
+  amount           Int?
+  fileData         String?
+  fileName         String?
+  fileMimeType     String?
+  relatedPaymentId String?       @unique
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  targetUser       User?         @relation(fields: [targetUserId], references: [id], onDelete: Cascade)
+  relatedPayment   Payment?      @relation(fields: [relatedPaymentId], references: [id])
+
+  @@map("invoices")
+}
+
+model FinanceTransaction {
+  id         String   @id @default(cuid())
+  tanggal    DateTime
+  tipe       String
+  kategori   String
+  keterangan String
+  jumlah     Int
+  status     String   @default("tercatat")
+  sourceType String?
+  sourceId   String?
+  sourceRef  String?  @unique
+  reversalOf String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([tanggal])
+  @@index([sourceType, sourceId])
+  @@map("finance_transactions")
+}
+
+model Quiz {
+  id            String   @id @default(cuid())
+  jadwalId      String
+  pengajarId    String
+  judul         String
+  deskripsi     String?
+  mataPelajaran String
+  kelas         String
+  durasiMenit   Int
+  questions     Json
+  isPublished   Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  jadwal        Jadwal   @relation(fields: [jadwalId], references: [id], onDelete: Cascade)
+  pengajar      Pengajar @relation(fields: [pengajarId], references: [id], onDelete: Cascade)
+
+  @@index([jadwalId])
+  @@index([pengajarId])
+  @@map("quizzes")
+}
+
+model Materi {
+  id            String   @id @default(cuid())
+  pengajarId    String
+  judul         String
+  deskripsi     String?
+  mataPelajaran String
+  kelas         String
+  kategori      String
+  fileUrl       String?
+  fileData      String?
+  fileName      String?
+  fileMimeType  String?
+  bunnyVideoId  String?
+  thumbnailUrl  String?
+  isPublished   Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  pengajar      Pengajar @relation(fields: [pengajarId], references: [id], onDelete: Cascade)
+
+  @@map("materi")
+}
+
+model Berita {
+  id           String   @id @default(cuid())
+  judul        String
+  slug         String   @unique
+  ringkasan    String?
+  isi          String
+  thumbnailUrl String?
+  kategori     String   @default("Umum")
+  authorName   String   @default("Helped By Dinda")
+  isPublished  Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("berita")
+}
+
+model PortalKonten {
+  id          String   @id @default(cuid())
+  kategori    String
+  slug        String   @unique
+  judul       String
+  ringkasan   String?
+  isi         String
+  imageUrl    String?
+  isPublished Boolean  @default(true)
+  urutan      Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([kategori])
+  @@map("portal_konten")
+}
+
+model TentangSection {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  kategori    String   @default("lainnya")
+  judul       String
+  ringkasan   String?
+  isi         String
+  imageUrl    String?
+  isPublished Boolean  @default(true)
+  urutan      Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([kategori])
+  @@map("tentang_sections")
+}
+
+model TentangStatistik {
+  id        String   @id @default(cuid())
+  label     String
+  nilai     String
+  ikon      String   @default("GraduationCap")
+  urutan    Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("tentang_statistik")
+}
+
+model HomeSection {
+  id         String   @id @default(cuid())
+  slug       String   @unique
+  kategori   String   @default("hero")
+  judul      String
+  ringkasan  String?
+  isi        String
+  imageUrl   String?
+  ikon       String?
+  tombolTeks String?
+  tombolLink String?
+  isActive   Boolean  @default(true)
+  urutan     Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([kategori])
+  @@map("home_sections")
+}
+
+model Program {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  category    String
+  title       String
+  target      String
+  price       Int
+  description String
+  subjects    Json
+  facilities  Json
+  popular     Boolean  @default(false)
+  isPublished Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([category, isPublished])
+  @@map("programs")
+}
+
+model ContactMessage {
+  id         String   @id @default(cuid())
+  nama       String
+  email      String?
+  whatsapp   String
+  jenjang    String?
+  pesan      String
+  isSynced   Boolean  @default(false)
+  provider   String?
+  providerId String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([whatsapp])
+  @@map("contact_messages")
+}
+
+model ReminderLog {
+  id                 String   @id @default(cuid())
+  userId             String?
+  tipe               String
+  targetNama         String
+  targetEmail        String
+  targetRole         String
+  isTemplate         Boolean  @default(true)
+  sentViaEmail       Boolean  @default(true)
+  status             String   @default("sent")
+  errorMessage       String?
+  sentAt             DateTime @default(now())
+  keterangan         String?
+  attachmentData     String?
+  attachmentName     String?
+  attachmentMimeType String?
+  user               User?    @relation(fields: [userId], references: [id])
+
+  @@map("reminder_logs")
+}
+
+model Testimonials {
+  id          String   @id @default(cuid())
+  userId      String
+  text        String
+  rating      Int      @default(5)
+  isPublished Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("testimonials")
+}
+
+model Ujian {
+  id            String    @id @default(cuid())
+  namaUjian     String
+  mataPelajaran String
+  kelasSasaran  String
+  tanggal       DateTime
+  jam           String
+  deskripsi     String
+  lokasi        String
+  pengajarId    String?
+  pengajarNama  String
+  isPublished   Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  pengajar      Pengajar? @relation(fields: [pengajarId], references: [id], onDelete: SetNull)
+
+  @@index([kelasSasaran, tanggal])
+  @@index([isPublished, tanggal])
+  @@map("ujian")
+}
+
+model Message {
+  id                 String    @id @default(cuid())
+  senderId           String
+  recipientId        String
+  title              String
+  body               String
+  type               String    @default("ADMIN_MESSAGE")
+  attachmentData     String?
+  attachmentName     String?
+  attachmentMimeType String?
+  readAt             DateTime?
+  deletedAt          DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  recipient          User      @relation("ReceivedMessages", fields: [recipientId], references: [id], onDelete: Cascade)
+  sender             User      @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([recipientId, deletedAt, createdAt])
+  @@index([senderId, createdAt])
+  @@map("messages")
+}
+
+enum UserRole {
+  ADMIN
+  PENGAJAR
+  MURID
+  WALI
+}
+
+model Wali {
+  id        String      @id @default(cuid())
+  userId    String      @unique
+  isActive  Boolean     @default(true)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  murid     WaliMurid[]
+
+  @@map("wali")
+}
+
+model WaliMurid {
+  id         String    @id @default(cuid())
+  waliId     String
+  muridId    String
+  status     String    @default("PENDING")
+  approvedBy String?
+  approvedAt DateTime?
+  startedAt  DateTime  @default(now())
+  endedAt    DateTime?
+  wali       Wali      @relation(fields: [waliId], references: [id], onDelete: Cascade)
+  murid      Murid     @relation(fields: [muridId], references: [id], onDelete: Cascade)
+
+  @@unique([waliId, muridId])
+  @@index([muridId, status])
+  @@map("wali_murid")
+}
+
+model Kelas {
+  id          String            @id @default(cuid())
+  code        String            @unique
+  name        String
+  programId   String?
+  subject     String
+  grade       String?
+  category    KelasCategory     @default(PRIVATE)
+  capacity    Int               @default(1)
+  mode        JadwalMode        @default(OFFLINE)
+  location    String?
+  tutorId     String?
+  status      String            @default("ACTIVE")
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  memberships KelasMembership[]
+  sessions    SesiKelas[]
+  honorCycles HonorCycle[]
+
+  @@index([programId, status])
+  @@map("kelas")
+}
+
+model KelasMembership {
+  id          String    @id @default(cuid())
+  kelasId     String
+  muridId     String
+  variantId   String?
+  agreedPrice Int?
+  activeFrom  DateTime  @default(now())
+  activeTo    DateTime?
+  status      String    @default("ACTIVE")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  kelas       Kelas     @relation(fields: [kelasId], references: [id], onDelete: Cascade)
+  murid       Murid     @relation(fields: [muridId], references: [id], onDelete: Cascade)
+
+  @@unique([kelasId, muridId, activeFrom])
+  @@index([muridId, status])
+  @@map("kelas_memberships")
+}
+
+model SesiKelas {
+  id                  String             @id @default(cuid())
+  kelasId             String
+  tutorId             String
+  scheduledAt         DateTime
+  startTime           String
+  endTime             String
+  mode                JadwalMode         @default(OFFLINE)
+  location            String?
+  status              String             @default("TERJADWAL")
+  memberCountSnapshot Int?
+  completedAt         DateTime?
+  cancelledAt         DateTime?
+  rescheduledFromId   String?
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+  kelas               Kelas              @relation(fields: [kelasId], references: [id], onDelete: Cascade)
+  honorSession        HonorCycleSession?
+
+  @@index([kelasId, scheduledAt])
+  @@index([tutorId, scheduledAt])
+  @@map("sesi_kelas")
+}
+
+model HonorCycle {
+  id          String              @id @default(cuid())
+  kelasId     String
+  cycleNumber Int
+  status      String              @default("PROGRESS")
+  approvedAt  DateTime?
+  approvedBy  String?
+  paidAt      DateTime?
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  kelas       Kelas               @relation(fields: [kelasId], references: [id], onDelete: Cascade)
+  sessions    HonorCycleSession[]
+
+  @@unique([kelasId, cycleNumber])
+  @@index([status])
+  @@map("honor_cycles")
+}
+
+model HonorCycleSession {
+  id            String     @id @default(cuid())
+  cycleId       String
+  sessionId     String     @unique
+  memberCount   Int
+  tutorRate     Int
+  calculatedFee Int
+  snapshotJson  Json
+  createdAt     DateTime   @default(now())
+  cycle         HonorCycle @relation(fields: [cycleId], references: [id], onDelete: Cascade)
+  session       SesiKelas  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([cycleId])
+  @@map("honor_cycle_sessions")
+}
+
+model ProgramVariant {
+  id                String         @id @default(cuid())
+  programId         String
+  name              String
+  classCategory     KelasCategory?
+  mode              JadwalMode
+  unitPrice         Int
+  billingUnit       String
+  sessionsPerPeriod Int?
+  durationMinutes   Int?
+  facilities        Json?
+  status            String         @default("ACTIVE")
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  @@index([programId, status])
+  @@map("program_variants")
+}
+
+model Agreement {
+  id          String                @id @default(cuid())
+  scope       String
+  scopeId     String?
+  version     String
+  title       String
+  content     String
+  validFrom   DateTime
+  validTo     DateTime?
+  isActive    Boolean               @default(true)
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+  acceptances AgreementAcceptance[]
+
+  @@unique([scope, scopeId, version])
+  @@map("agreements")
+}
+
+model AgreementAcceptance {
+  id           String    @id @default(cuid())
+  agreementId  String
+  userId       String
+  muridId      String?
+  guardianName String?
+  acceptedAt   DateTime  @default(now())
+  ipAddress    String?
+  agreement    Agreement @relation(fields: [agreementId], references: [id], onDelete: Cascade)
+
+  @@unique([agreementId, userId, muridId])
+  @@index([userId])
+  @@map("agreement_acceptances")
+}
+
+enum KelasCategory {
+  PRIVATE
+  SEMI_PRIVATE
+  GROUP
+}
+
+enum JadwalMode {
+  ONLINE
+  OFFLINE
+}
+
+enum AttendanceStatus {
+  HADIR
+  TERLAMBAT
+  IZIN
+  SAKIT
+  ALPHA
+}
+
+enum PaymentStatus {
+  PENDING
+  PROCESSING
+  SUCCESS
+  FAILED
+  EXPIRED
+}
+
+enum FeeStatus {
+  PENDING
+  PAID
+}
+
+enum PayoutPeriodType {
+  WEEKLY
+  MONTHLY
+  CUSTOM
+}
+
+enum InvoiceTarget {
+  MURID
+  PENGAJAR
+}
