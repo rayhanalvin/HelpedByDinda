@@ -8,7 +8,6 @@ import { LayoutDashboard, CalendarCheck2, BookOpenCheck, CreditCard, Calendar, B
 import { LogoutButton } from "@/components/shared/LogoutButton";
 import { BrandLogo, useSiteSettings } from "@/components/shared/BrandLogo";
 import { Badge } from "@/components/ui/badge";
-import { DUMMY_MURID } from "@/lib/dummy-data";
 import { cn } from "@/lib/utils";
 import { useProfileAvatar, useProfileName } from "@/components/shared/ProfileAvatarUploader";
 import { apiFetch } from "@/lib/api";
@@ -33,10 +32,10 @@ export default function MuridLayout({ children }: { children: React.ReactNode })
   const router = useRouter();
   const [mobileDrawerOpen, setMobileDrawerOpen] = React.useState(false);
   const [profile, setProfile] = React.useState({
-    name: DUMMY_MURID[0].nama,
-    avatarUrl: DUMMY_MURID[0].avatarUrl,
-    kelas: String(DUMMY_MURID[0].kelas),
-    sekolah: DUMMY_MURID[0].sekolah,
+    name: "",
+    avatarUrl: "",
+    kelas: "",
+    sekolah: "",
     userId: undefined as string | undefined,
   });
 
@@ -62,10 +61,10 @@ export default function MuridLayout({ children }: { children: React.ReactNode })
         if (!active) return;
 
         setProfile({
-          name: result.user.name || DUMMY_MURID[0].nama,
-          avatarUrl: result.user.avatarUrl || DUMMY_MURID[0].avatarUrl,
-          kelas: result.user.murid?.kelas || DUMMY_MURID[0].kelas,
-          sekolah: result.user.murid?.sekolah || DUMMY_MURID[0].sekolah,
+          name: result.user.name || "",
+          avatarUrl: result.user.avatarUrl || "",
+          kelas: result.user.murid?.kelas || "",
+          sekolah: result.user.murid?.sekolah || "",
           userId: result.user.id,
         });
 

@@ -8,7 +8,6 @@ import { LayoutDashboard, CalendarCheck2, FolderKanban, Calendar, Coins, UserCir
 import { LogoutButton } from "@/components/shared/LogoutButton";
 import { BrandLogo, useSiteSettings } from "@/components/shared/BrandLogo";
 import { Badge } from "@/components/ui/badge";
-import { DUMMY_PENGAJAR } from "@/lib/dummy-data";
 import { formatRupiah, cn } from "@/lib/utils";
 import { useProfileAvatar, useProfileName } from "@/components/shared/ProfileAvatarUploader";
 import { apiFetch } from "@/lib/api";
@@ -32,11 +31,11 @@ export default function PengajarLayout({ children }: { children: React.ReactNode
   const pathname = usePathname();
   const [mobileDrawerOpen, setMobileDrawerOpen] = React.useState(false);
   const [profile, setProfile] = React.useState({
-    name: DUMMY_PENGAJAR[0].nama,
-    avatarUrl: DUMMY_PENGAJAR[0].avatarUrl,
-    spesialisasi: DUMMY_PENGAJAR[0].spesialisasi,
-    nominalPerJam: DUMMY_PENGAJAR[0].nominalPerJam,
-    ratePerSession: DUMMY_PENGAJAR[0].nominalPerJam,
+    name: "",
+    avatarUrl: "",
+    spesialisasi: "",
+    nominalPerJam: 0,
+    ratePerSession: 0,
     userId: undefined as string | undefined,
   });
 
@@ -49,11 +48,11 @@ export default function PengajarLayout({ children }: { children: React.ReactNode
         if (!active) return;
 
         setProfile({
-          name: result.user.name || DUMMY_PENGAJAR[0].nama,
-          avatarUrl: result.user.avatarUrl || DUMMY_PENGAJAR[0].avatarUrl,
-          spesialisasi: DUMMY_PENGAJAR[0].spesialisasi,
-          nominalPerJam: DUMMY_PENGAJAR[0].nominalPerJam,
-          ratePerSession: result.user.pengajar?.ratePerSession || result.user.pengajar?.nominalPerJam || DUMMY_PENGAJAR[0].nominalPerJam,
+          name: result.user.name || "",
+          avatarUrl: result.user.avatarUrl || "",
+          spesialisasi: "",
+          nominalPerJam: 0,
+          ratePerSession: result.user.pengajar?.ratePerSession || result.user.pengajar?.nominalPerJam || 0,
           userId: result.user.id,
         });
       } catch (error) {

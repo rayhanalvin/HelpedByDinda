@@ -28,7 +28,6 @@ import {
 import { LogoutButton } from "@/components/shared/LogoutButton";
 import { BrandLogo, useSiteSettings } from "@/components/shared/BrandLogo";
 import { Badge } from "@/components/ui/badge";
-import { DUMMY_ADMIN } from "@/lib/dummy-data";
 import { useProfileName } from "@/components/shared/ProfileAvatarUploader";
 import { cn } from "@/lib/utils";
 import { useProfileAvatar } from "@/components/shared/ProfileAvatarUploader";
@@ -59,8 +58,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const { site } = useSiteSettings();
   const [mobileDrawerOpen, setMobileDrawerOpen] = React.useState(false);
   const [profile, setProfile] = React.useState({
-    name: DUMMY_ADMIN.nama,
-    avatarUrl: DUMMY_ADMIN.avatarUrl,
+    name: "",
+    avatarUrl: "",
     userId: undefined as string | undefined,
   });
 
@@ -73,8 +72,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         if (!active) return;
 
         setProfile({
-          name: result.user.name || DUMMY_ADMIN.nama,
-          avatarUrl: result.user.avatarUrl || DUMMY_ADMIN.avatarUrl,
+          name: result.user.name || "",
+          avatarUrl: result.user.avatarUrl || "",
           userId: result.user.id,
         });
       } catch (error) {
