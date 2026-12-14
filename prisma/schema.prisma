@@ -706,6 +706,7 @@ enum UserRole {
   ADMIN
   PENGAJAR
   MURID
+  WALI
 }
 
 enum JadwalMode {

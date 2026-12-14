@@ -1,0 +1,4 @@
+-- PostgreSQL enum values cannot be removed safely while WALI users may exist.
+-- Rollback requires an audited data check and explicit conversion to MURID.
+-- Example: UPDATE "users" SET "role" = 'MURID' WHERE "role" = 'WALI';
+-- Then remove the enum value through a rebuilt enum type only during maintenance.

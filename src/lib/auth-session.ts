@@ -13,14 +13,14 @@ function getSecret() {
 export type SessionPayload = {
   userId: string;
   email: string;
-  role: "ADMIN" | "PENGAJAR" | "MURID";
+  role: "ADMIN" | "PENGAJAR" | "MURID" | "WALI";
 };
 
 export function normalizeRole(role?: string | null) {
   const normalized = String(role || "")
     .trim()
     .toUpperCase();
-  if (normalized === "ADMIN" || normalized === "PENGAJAR" || normalized === "MURID") return normalized as SessionPayload["role"];
+  if (normalized === "ADMIN" || normalized === "PENGAJAR" || normalized === "MURID" || normalized === "WALI") return normalized as SessionPayload["role"];
   return "MURID";
 }
 
