@@ -36,7 +36,7 @@ export function normalizeRateSessions(value: unknown): PengajarRateValue[] {
     const kelasGroup = String(entry.kelasGroup || "").trim();
     const mode = String(entry.mode || "ONLINE").toUpperCase() === "OFFLINE" ? "OFFLINE" : "ONLINE";
     const rate = Number(entry.rate ?? entry.ratePerSession ?? 0);
-    if (!kelasGroup || Number.isNaN(rate)) continue;
+    if (!kelasGroup || !Number.isInteger(rate) || rate <= 0) continue;
     const key = `${kelasGroup}|${mode}`;
     if (seen.has(key)) continue;
     seen.add(key);
@@ -51,6 +51,7 @@ type RateContext = {
 };
 
 export function resolvePengajarRate(rates: PengajarRateValue[], fallback: number, ctx: RateContext = {}): number {
+  const validFallback = Number.isInteger(fallback) && fallback > 0 ? fallback : 0;
   const group = (ctx.kelasGroup || "").trim();
   const mode = (ctx.mode || "ONLINE").toUpperCase() === "OFFLINE" ? "OFFLINE" : "ONLINE";
   if (group) {
@@ -61,7 +62,7 @@ export function resolvePengajarRate(rates: PengajarRateValue[], fallback: number
   }
   const any = rates.find((rate) => rate.mode === mode);
   if (any && !group) return any.rate;
-  return fallback;
+  return validFallback;
 }
 
 export async function loadPengajarRates(pengajarId: string): Promise<PengajarRateValue[]> {
