@@ -29,6 +29,7 @@ model User {
   pengajar         Pengajar?
   reminderLogs     ReminderLog[]
   testimonials      Testimonials[]
+  wali              Wali?
 
   @@map("users")
 }
@@ -182,8 +183,38 @@ model Murid {
   enrolledKelas       MuridKelas[]
   pengajar            Pengajar?     @relation(fields: [pengajarId], references: [id], onDelete: SetNull)
   rescheduleRequests  RescheduleRequest[]
+  waliRelations       WaliMurid[]
 
   @@map("murid")
+}
+
+model Wali {
+  id        String      @id @default(cuid())
+  userId    String      @unique
+  isActive  Boolean     @default(true)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  murid     WaliMurid[]
+
+  @@map("wali")
+}
+
+model WaliMurid {
+  id         String    @id @default(cuid())
+  waliId     String
+  muridId    String
+  status     String    @default("PENDING")
+  approvedBy String?
+  approvedAt DateTime?
+  startedAt  DateTime  @default(now())
+  endedAt    DateTime?
+  wali       Wali      @relation(fields: [waliId], references: [id], onDelete: Cascade)
+  murid      Murid     @relation(fields: [muridId], references: [id], onDelete: Cascade)
+
+  @@unique([waliId, muridId])
+  @@index([muridId, status])
+  @@map("wali_murid")
 }
 
 model MuridKelas {

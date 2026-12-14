@@ -10,7 +10,7 @@ import { BrandLogo } from "@/components/shared/BrandLogo";
 import { useToast } from "@/components/ui/toast";
 import { PasswordInput } from "@/components/shared/PasswordInput";
 
-type AuthRole = "admin" | "pengajar" | "murid";
+type AuthRole = "admin" | "pengajar" | "murid" | "wali";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -22,7 +22,7 @@ export default function LoginPage() {
 
   React.useEffect(() => {
     const role = new URLSearchParams(window.location.search).get("role");
-    if (role === "admin" || role === "pengajar" || role === "murid") {
+    if (role === "admin" || role === "pengajar" || role === "murid" || role === "wali") {
       setSelectedRole(role);
     }
   }, []);
@@ -61,6 +61,7 @@ export default function LoginPage() {
       const serverRole = String(data?.user?.role || "").toLowerCase();
       if (serverRole === "admin") router.push("/admin/dashboard");
       else if (serverRole === "pengajar") router.push("/pengajar/dashboard");
+      else if (serverRole === "wali") router.push("/wali/dashboard");
       else router.push("/murid/dashboard");
     } catch (error) {
       console.error(error);
@@ -80,15 +81,15 @@ export default function LoginPage() {
         <p className="text-xs sm:text-sm text-muted-foreground">Silakan masukkan email dan kata sandi Anda yang terdaftar.</p>
       </div>
 
-      <div className="grid grid-cols-3 gap-2 rounded-2xl border border-border bg-muted/30 p-1.5">
-        {(["admin", "pengajar", "murid"] as const).map((role) => (
+      <div className="grid grid-cols-2 gap-2 rounded-2xl border border-border bg-muted/30 p-1.5 sm:grid-cols-4">
+        {(["admin", "pengajar", "murid", "wali"] as const).map((role) => (
           <button
             type="button"
             key={role}
             onClick={() => setSelectedRole(role)}
             className={`rounded-xl px-2 py-2 text-[11px] font-bold transition-colors ${selectedRole === role ? "bg-primary text-white" : "text-muted-foreground hover:text-foreground"}`}
           >
-            {role === "admin" ? "Admin" : role === "pengajar" ? "Pengajar" : "Murid"}
+            {role === "admin" ? "Admin" : role === "pengajar" ? "Pengajar" : role === "murid" ? "Murid" : "Wali"}
           </button>
         ))}
       </div>
