@@ -457,10 +457,15 @@ model FinanceTransaction {
   keterangan String
   jumlah     Int
   status     String   @default("tercatat")
+  sourceType String?
+  sourceId   String?
+  sourceRef  String?  @unique
+  reversalOf String?
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
   @@index([tanggal])
+  @@index([sourceType, sourceId])
   @@map("finance_transactions")
 }
 

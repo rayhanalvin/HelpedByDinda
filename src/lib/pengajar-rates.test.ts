@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { normalizeRateSessions, resolvePengajarRate } from "./pengajar-rates";
+import { calculateSessionHonor, normalizeRateSessions, resolvePengajarRate } from "./pengajar-rates";
 
 test("ignores non-positive and invalid session rates", () => {
   const normalized = normalizeRateSessions([
@@ -11,6 +11,13 @@ test("ignores non-positive and invalid session rates", () => {
 
   assert.equal(normalized.length, 1);
   assert.deepEqual(normalized[0], { kelasGroup: "UTBK", mode: "ONLINE", rate: 125000 });
+});
+
+test("calculates honor by rate per student per session", () => {
+  assert.equal(calculateSessionHonor(90000, 8), 720000);
+  assert.equal(calculateSessionHonor(90000, 1), 90000);
+  assert.equal(calculateSessionHonor(0, 8), 0);
+  assert.equal(calculateSessionHonor(90000, 0), 0);
 });
 
 test("prioritizes exact grade and mode, then returns a valid fallback", () => {

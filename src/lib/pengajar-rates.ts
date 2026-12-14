@@ -48,6 +48,12 @@ type RateContext = {
   mode?: string | null;
 };
 
+export function calculateSessionHonor(ratePerStudentPerSession: number, eligibleMemberCount: number): number {
+  if (!Number.isInteger(ratePerStudentPerSession) || ratePerStudentPerSession <= 0) return 0;
+  if (!Number.isInteger(eligibleMemberCount) || eligibleMemberCount <= 0) return 0;
+  return ratePerStudentPerSession * eligibleMemberCount;
+}
+
 export function resolvePengajarRate(rates: PengajarRateValue[], fallback: number, ctx: RateContext = {}): number {
   const validFallback = Number.isInteger(fallback) && fallback > 0 ? fallback : 0;
   const group = (ctx.kelasGroup || "").trim();

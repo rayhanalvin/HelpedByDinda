@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth-session";
 import { getCurrentPeriod, getTeachingSessionsByTeacher } from "@/lib/teaching-hours";
-import { normalizeRateSessions, resolvePengajarRate } from "@/lib/pengajar-rates";
+import { calculateSessionHonor, normalizeRateSessions, resolvePengajarRate } from "@/lib/pengajar-rates";
 
 export async function GET(req: Request) {
   const session = await getSessionUser();
@@ -23,7 +23,10 @@ export async function GET(req: Request) {
     data: fees.map((fee) => {
       const sessions = hoursByTeacher.sessionsByTeacher.get(fee.pengajarId) || [];
       const fallbackRate = fee.pengajar.ratePerSession ?? fee.pengajar.nominalPerJam;
-      const totalFeeCurrent = sessions.reduce((sum, session) => sum + resolvePengajarRate(normalizeRateSessions(fee.pengajar.rateSessions), fallbackRate, { kelasGroup: session.kelasGroup, mode: session.mode }), 0);
+      const totalFeeCurrent = sessions.reduce((sum, session) => {
+        const rate = resolvePengajarRate(normalizeRateSessions(fee.pengajar.rateSessions), fallbackRate, { kelasGroup: session.kelasGroup, mode: session.mode });
+        return sum + calculateSessionHonor(rate, session.memberCount);
+      }, 0);
       return {
         id: fee.id,
         pengajarId: fee.pengajarId,
@@ -72,7 +75,10 @@ export async function POST(req: Request) {
     const teacherSessions = sessions.sessionsByTeacher.get(teacher.id) || [];
     const totalJam = teacherSessions.length;
     const fallbackRate = teacher.ratePerSession ?? teacher.nominalPerJam;
-    const totalFee = teacherSessions.reduce((sum, session) => sum + resolvePengajarRate(normalizeRateSessions(teacher.rateSessions), fallbackRate, { kelasGroup: session.kelasGroup, mode: session.mode }), 0);
+    const totalFee = teacherSessions.reduce((sum, session) => {
+      const rate = resolvePengajarRate(normalizeRateSessions(teacher.rateSessions), fallbackRate, { kelasGroup: session.kelasGroup, mode: session.mode });
+      return sum + calculateSessionHonor(rate, session.memberCount);
+    }, 0);
     await prisma.fee.create({
       data: {
         pengajarId: teacher.id,
@@ -117,21 +123,21 @@ export async function PUT(req: Request) {
       },
     });
 
-    const existingTransaction = await transaction.financeTransaction.findFirst({
-      where: { keterangan: { contains: fee.periode } },
+    await transaction.financeTransaction.upsert({
+      where: { sourceRef: `FEE:${fee.id}` },
+      create: {
+        tanggal: paidAt,
+        tipe: "pengeluaran",
+        kategori: "fee_pengajar",
+        keterangan: `Fee Honor Mengajar - ${fee.pengajar.user?.name || fee.pengajarId} Periode ${fee.periode}${payoutReference ? `, Ref: ${payoutReference}` : ""}`,
+        jumlah: fee.totalFee,
+        status: "dibayar",
+        sourceType: "FEE",
+        sourceId: fee.id,
+        sourceRef: `FEE:${fee.id}`,
+      },
+      update: { tanggal: paidAt, jumlah: fee.totalFee, status: "dibayar" },
     });
-    if (!existingTransaction) {
-      await transaction.financeTransaction.create({
-        data: {
-          tanggal: paidAt,
-          tipe: "pengeluaran",
-          kategori: "fee_pengajar",
-          keterangan: `Fee Honor Mengajar - ${fee.pengajar.user?.name || fee.pengajarId} Periode ${fee.periode}${payoutReference ? `, Ref: ${payoutReference}` : ""}`,
-          jumlah: fee.totalFee,
-          status: "dibayar",
-        },
-      });
-    }
     // Sinkronkan status ke tracking FeePayout bulanan agar tampilan pengajar konsisten
     await transaction.feePayout.updateMany({
       where: { pengajarId: fee.pengajarId, periodType: "MONTHLY", periodKey: fee.periode },

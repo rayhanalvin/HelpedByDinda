@@ -49,7 +49,7 @@ export async function PUT(req: Request) {
   if (!session || session.role !== "ADMIN") return NextResponse.json({ ok: false, message: "Unauthorized" }, { status: 401 });
 
   const body = await req.json();
-  const payment = await prisma.payment.findUnique({ where: { id: String(body.id || "") } });
+  const payment = await prisma.payment.findUnique({ where: { id: String(body.id || "") }, include: { user: { select: { name: true } } } });
   if (!payment) return NextResponse.json({ ok: false, message: "Transaksi tidak ditemukan." }, { status: 404 });
 
   const status = String(body.status || "").toUpperCase();
@@ -58,13 +58,14 @@ export async function PUT(req: Request) {
   }
 
   const updated = await prisma.$transaction(async (transaction) => {
+    const verifiedAt = payment.status === "SUCCESS" && payment.paidAt ? payment.paidAt : new Date();
     const nextPayment = await transaction.payment.update({
       where: { id: payment.id },
       data: {
         status: status as "PENDING" | "PROCESSING" | "SUCCESS" | "FAILED" | "EXPIRED",
         paymentReference: body.paymentReference ? String(body.paymentReference).trim() : payment.paymentReference,
-        confirmedAt: status === "SUCCESS" ? new Date() : payment.confirmedAt,
-        paidAt: status === "SUCCESS" ? new Date() : payment.paidAt,
+        confirmedAt: status === "SUCCESS" ? verifiedAt : payment.confirmedAt,
+        paidAt: status === "SUCCESS" ? verifiedAt : payment.paidAt,
       },
     });
 
@@ -79,6 +80,25 @@ export async function PUT(req: Request) {
           orderBy: { paidAt: "desc" },
           select: { id: true },
         });
+
+    if (status === "SUCCESS") {
+      await transaction.financeTransaction.upsert({
+        where: { sourceRef: `PAYMENT:${payment.id}` },
+        create: {
+          tanggal: verifiedAt,
+          tipe: "pendapatan",
+          kategori: "pembayaran_murid",
+          keterangan: `Pembayaran SPP Murid - ${payment.user.name} (${payment.paymentMethod || "-"}, Ref: ${payment.paymentReference || payment.orderId})`,
+          jumlah: payment.amount,
+          status: "dibayar",
+          sourceType: "PAYMENT",
+          sourceId: payment.id,
+          sourceRef: `PAYMENT:${payment.id}`,
+        },
+        update: { tanggal: verifiedAt, jumlah: payment.amount, status: "dibayar" },
+      });
+    }
+
     await transaction.murid.update({
       where: { id: payment.muridId },
       data: { statusBayarBulanIni: remainingActive ? remainingActive.status : remainingSuccess ? "SUCCESS" : "PENDING" },
@@ -98,6 +118,9 @@ export async function DELETE(req: Request) {
   const id = String(body.id || "");
   const payment = await prisma.payment.findUnique({ where: { id } });
   if (!payment) return NextResponse.json({ ok: false, message: "Transaksi tidak ditemukan." }, { status: 404 });
+  if (payment.status === "SUCCESS") {
+    return NextResponse.json({ ok: false, message: "Pembayaran terverifikasi tidak dapat dihapus. Gunakan reversal/koreksi." }, { status: 409 });
+  }
 
   await prisma.$transaction(async (transaction) => {
     await transaction.payment.delete({ where: { id } });

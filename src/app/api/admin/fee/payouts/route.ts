@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth-session";
 import { feePeriodRange, getFeePeriodWindow, getReferenceDate, type FeePeriodType } from "@/lib/fee-periods";
 import { getTeachingSessionsByTeacherRange } from "@/lib/teaching-hours";
-import { normalizeRateSessions, resolvePengajarRate } from "@/lib/pengajar-rates";
+import { calculateSessionHonor, normalizeRateSessions, resolvePengajarRate } from "@/lib/pengajar-rates";
 
 function getPeriodType(value: string | null): FeePeriodType {
   return value === "WEEKLY" ? "WEEKLY" : value === "CUSTOM" ? "CUSTOM" : "MONTHLY";
@@ -28,7 +28,10 @@ async function synchronizePayouts(type: FeePeriodType, referenceDate: Date, manu
     const totalFee =
       manualTotalFee ??
       (sessions.length > 0 && !manualNominal
-        ? sessions.reduce((sum, session) => sum + resolvePengajarRate(normalizeRateSessions(teacher.rateSessions), fallbackRate, { kelasGroup: session.kelasGroup, mode: session.mode }), 0)
+        ? sessions.reduce((sum, session) => {
+            const rate = resolvePengajarRate(normalizeRateSessions(teacher.rateSessions), fallbackRate, { kelasGroup: session.kelasGroup, mode: session.mode });
+            return sum + calculateSessionHonor(rate, session.memberCount);
+          }, 0)
         : totalJam * effectiveNominal);
 
     await prisma.feePayout.upsert({
@@ -184,12 +187,21 @@ export async function PUT(req: Request) {
       });
     }
     if (payout.periodType !== "MONTHLY") {
-      await transaction.financeTransaction.create({
-        data: {
+      await transaction.financeTransaction.upsert({
+        where: { sourceRef: `FEEPAYOUT:${payout.id}` },
+        create: {
           tanggal: paidAt,
           tipe: "pengeluaran",
           kategori: "fee_pengajar",
           keterangan: `Fee Honor Mengajar - ${String(body.pengajarNama || payout.pengajarId)} Periode ${payout.periodLabel || payout.periodKey}${payoutReference ? `, Ref: ${payoutReference}` : ""}`,
+          jumlah: updateData.totalFee ?? payout.totalFee,
+          status: "dibayar",
+          sourceType: "FEEPAYOUT",
+          sourceId: payout.id,
+          sourceRef: `FEEPAYOUT:${payout.id}`,
+        },
+        update: {
+          tanggal: paidAt,
           jumlah: updateData.totalFee ?? payout.totalFee,
           status: "dibayar",
         },

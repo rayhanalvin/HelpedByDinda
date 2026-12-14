@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db";
 import { getKelasGroup } from "@/lib/kelas";
-import { normalizeRateSessions, resolvePengajarRate } from "@/lib/pengajar-rates";
+import { calculateSessionHonor, normalizeRateSessions, resolvePengajarRate } from "@/lib/pengajar-rates";
 
 export function getCurrentPeriod() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit" }).format(new Date());
@@ -28,6 +28,7 @@ export type TeacherSessionInfo = {
   tanggal: Date;
   kelasGroup: string | null;
   mode: "ONLINE" | "OFFLINE";
+  memberCount: number;
 };
 
 export type TeachingSessionsResult = {
@@ -54,6 +55,7 @@ async function collectTeachingSessions(start: Date, end: Date): Promise<Teaching
           jamSelesai: true,
           mode: true,
           tanggal: true,
+          status: true,
           pengajar: { select: { userId: true } },
           murid: { select: { userId: true, kelas: true } },
           absensi: { where: { finishedAt: { not: null } }, select: { userId: true } },
@@ -70,7 +72,13 @@ async function collectTeachingSessions(start: Date, end: Date): Promise<Teaching
     const teacherUserId = item.jadwal.pengajar.userId;
     const participants = new Set(item.jadwal.absensi.map((entry) => entry.userId));
     const sessionKey = item.jadwal.kelompokId || item.jadwal.id;
-    if (item.userId !== teacherUserId || !participants.has(teacherUserId) || ![...participants].some((userId) => userId !== teacherUserId) || countedSessions.has(sessionKey)) continue;
+    if (item.jadwal.status === "BATAL" || item.jadwal.status === "DIBATALKAN" || item.userId !== teacherUserId || !participants.has(teacherUserId) || ![...participants].some((userId) => userId !== teacherUserId) || countedSessions.has(sessionKey)) continue;
+
+    const memberCount = item.jadwal.kelompokId
+      ? await prisma.jadwal.count({ where: { kelompokId: item.jadwal.kelompokId, status: { notIn: ["BATAL", "DIBATALKAN"] } } })
+      : 1;
+
+    if (memberCount < 1) continue;
 
     hoursByTeacher.set(item.jadwal.pengajarId, (hoursByTeacher.get(item.jadwal.pengajarId) || 0) + 1);
     const sessionInfo: TeacherSessionInfo = {
@@ -78,6 +86,7 @@ async function collectTeachingSessions(start: Date, end: Date): Promise<Teaching
       tanggal: item.jadwal.tanggal,
       kelasGroup: getKelasGroup(item.jadwal.murid?.kelas),
       mode: item.jadwal.mode === "OFFLINE" ? "OFFLINE" : "ONLINE",
+      memberCount,
     };
     const existing = sessionsByTeacher.get(item.jadwal.pengajarId) || [];
     existing.push(sessionInfo);
@@ -126,5 +135,6 @@ export async function getTotalFeeForTeacher(teacher: {
   const rates = await prisma.pengajarRate.findMany({ where: { pengajarId: teacher.id } });
   const rateValues = rates.map((rate) => ({ kelasGroup: rate.kelasGroup, mode: rate.mode, rate: rate.ratePerSession }));
   const nominalPerSession = resolvePengajarRate(rateValues, teacher.ratePerSession);
-  return { totalJam: teacherSessions.length, totalFee: teacherSessions.length * nominalPerSession, ratePerSession: nominalPerSession };
+  const totalFee = teacherSessions.reduce((sum, session) => sum + calculateSessionHonor(nominalPerSession, session.memberCount), 0);
+  return { totalJam: teacherSessions.length, totalFee, ratePerSession: nominalPerSession };
 }
