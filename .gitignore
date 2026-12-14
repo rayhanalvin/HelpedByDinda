@@ -57,3 +57,6 @@ next-env.d.ts
 /vercel-check-user.json
 /vercel-env-raw.json
 /vercel-projects.json
+
+.vercel
+.env*
